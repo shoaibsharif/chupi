@@ -18,14 +18,14 @@ If you already use 0.1.1 or 0.1.2, [read how to switch](#update-an-existing-inst
 1. In Chupi, tap **Floating button**. Read the disclosure, then tap **Open settings**.
 2. Find **Chupi floating button** in Android Accessibility. On some phones it appears under **Downloaded apps** or **Installed apps**. Turn on the service. The separate shortcut is optional.
 3. Return to Chupi. On **Home**, check that **Floating button** says **Ready in other apps**.
-4. In another app, tap a message draft or a search field, such as **Search contacts**. Look for a small black tab with a white waveform on the right edge. Tap the tab to open the recording bar. Your usual keyboard stays active.
+4. In another app, tap a message draft or a search field, such as **Search contacts**. Look for a small black tab with a white waveform on the edge. Tap the tab to open the recording bar, or drag it to move to either side. Your usual keyboard stays active.
 
 If you see **App was denied access**, review [Android’s restricted settings guidance](https://support.google.com/android/answer/12623953?hl=en) and [how Chupi uses the permission](privacy.md#accessibility). Only for a build you trust, open **Settings → Apps → Chupi → ⋮ → Allow restricted settings** and confirm. Return to Accessibility to turn on **Chupi floating button**. You can keep using **Home** without Accessibility.
 
 | Gesture | Result |
 | --- | --- |
 | Tap the docked waveform | Start recording. |
-| Drag the waveform up or down | Save a new position on the right edge. |
+| Drag the waveform anywhere | Detach it into a floating circle and release to snap to the left or right edge. |
 | Hold the waveform | Browse writing modes with the arrows. Tap the check mark to confirm. |
 | Tap the red square | Stop recording and process your speech. |
 | Tap × | Discard the recording. Cloud segments may already have been sent. |

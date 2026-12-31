@@ -12,6 +12,8 @@ const val ELEVEN = "ElevenLabs"
 const val RAW = "No cleanup"
 const val AUTO = "auto"
 const val DEFAULT = "Default"
+const val DOCK_MIN = .08f
+const val DOCK_MAX = .88f
 val providers = listOf(OPEN, CLAUDE, ELEVEN)
 val languageNames = linkedMapOf(AUTO to "Automatic", "bn" to "Bangla", "en" to "English")
 val themeNames = listOf("Light", "System", "Dark")
@@ -43,7 +45,8 @@ data class Config(
     val keys: Map<String, String> = emptyMap(),
     val modes: List<Mode> = emptyList(),
     val imports: Map<String, String> = emptyMap(),
-    val dock: Float = .37f
+    val dock: Float = .37f,
+    val dockLeft: Boolean = false
 ) {
     val allModes get() = presets + modes
     val current get() = allModes.firstOrNull { it.name == mode } ?: presets.first()
@@ -75,7 +78,8 @@ data class Config(
         .put("speech",speech).put("text",text).put("language",language).put("fallback",fallback)
         .put("offline",offline).put("dictionary",dictionary).put("instructions",instructions)
         .put("days",days).put("keys",JSONObject(keys)).put("imports",JSONObject(imports))
-        .put("modes",JSONArray(modes.map { it.toJson() })).put("dock",dock.toDouble()).toString()
+        .put("modes",JSONArray(modes.map { it.toJson() })).put("dock",dock.toDouble())
+        .put("dockLeft",dockLeft).toString()
 
     override fun toString() = "Chupi settings (private)"
     companion object {
@@ -89,7 +93,8 @@ data class Config(
                 optString("fallback"),optBoolean("offline"),optString("dictionary"),optString("instructions"),
                 optInt("days",7),pairs("keys"),List(list.length()) {
                     with(list.getJSONObject(it)) { Mode(getString("name"),getString("prompt"),getString("speech"),getString("text")) }
-                },pairs("imports"),optDouble("dock",.37).toFloat().coerceIn(.10f,.78f))
+                },pairs("imports"),optDouble("dock",.37).toFloat().coerceIn(DOCK_MIN,DOCK_MAX),
+                optBoolean("dockLeft",false))
         }
     }
 }
@@ -147,4 +152,20 @@ fun faithfulTranscript(raw: String, proposal: String): Boolean {
         else if (word !in fillers && word != input.getOrNull(i-1)) return false
     }
     return j == output.size
+}
+
+fun snapToLeft(centerX: Float, velocityX: Float, safeWidth: Float): Boolean {
+    if (safeWidth <= 0f) return false
+    val projected = centerX + velocityX * 0.14f
+    return projected < safeWidth * 0.5f
+}
+
+fun springStep(start: Float, target: Float, velocity: Float, elapsedSeconds: Float, omega: Float = 22f): Float {
+    val x0 = start - target
+    if (kotlin.math.abs(x0) < 0.5f && kotlin.math.abs(velocity) < 5f) return target
+    val v0 = if (x0 > 0f && velocity < -omega * x0) -omega * x0 * 0.9f
+        else if (x0 < 0f && velocity > -omega * x0) -omega * x0 * 0.9f
+        else velocity.coerceIn(-4000f, 4000f)
+    val decay = kotlin.math.exp((-omega * elapsedSeconds).toDouble()).toFloat()
+    return target + (x0 + (v0 + omega * x0) * elapsedSeconds) * decay
 }

@@ -16,7 +16,7 @@ Android 13 or newer · ARM64 · English interface · Apache 2.0
 
 1. [Install the APK](docs/install.md). Open Chupi, allow the microphone and choose **Try dictation**. You can skip the model download.
 2. On **Home**, tap the large waveform and say “কাল বিকেলে দেখা হবে” or “See you tomorrow afternoon.” Tap the square to stop. Your transcript appears with a **Copy** button.
-3. To dictate directly into another app, tap **Floating button** and enable **Chupi floating button** in Android Accessibility. Open a draft message and tap the waveform at the right edge.
+3. To dictate directly into another app, tap **Floating button** and enable **Chupi floating button** in Android Accessibility. Open a draft message and tap the waveform at the edge, or drag it to move to either side.
 
 > [!IMPORTANT]
 > Chupi uses the field that has focus **when processing finishes**. If you switch apps while it works, the text can land in the new app. Check the destination before sharing anything sensitive.

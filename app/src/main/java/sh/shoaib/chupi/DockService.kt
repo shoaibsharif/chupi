@@ -2,16 +2,23 @@ package sh.shoaib.chupi
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.InputMethod
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.KeyguardManager
 import android.content.*
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.text.InputType
 import android.view.*
 import android.view.accessibility.AccessibilityEvent
+import android.view.animation.LinearInterpolator
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 fun eligible(type: Int): Boolean {
     val variation = type and InputType.TYPE_MASK_VARIATION
@@ -33,6 +40,16 @@ fun Context.copyText(text: String) {
 }
 
 class DockService : AccessibilityService() {
+    private data class Frame(
+        val left: Int,
+        val top: Int,
+        val fitTop: Int,
+        val width: Int,
+        val fullHeight: Int,
+        val usableHeight: Int
+    )
+    private data class SnapTarget(val left: Boolean, val fraction: Float)
+
     private val scope = MainScope()
     private val wm by lazy { getSystemService(WindowManager::class.java) }
     private val session get() = chupi.session
@@ -44,7 +61,14 @@ class DockService : AccessibilityService() {
     private var processed: Dictation? = null
     private var reset: Job? = null
     private var live = false
-    private var dragging: Float? = null
+    private var dragAnchorCenterX = 0f
+    private var dragAnchorCenterY = 0f
+    private var dragStartRawX = 0f
+    private var dragStartRawY = 0f
+    private var floatCenterX = 0f
+    private var floatCenterY = 0f
+    private var snapAnimator: ValueAnimator? = null
+    private var pendingSnap: SnapTarget? = null
     private val locked get() = getSystemService(KeyguardManager::class.java).isDeviceLocked
     private val params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -59,6 +83,83 @@ class DockService : AccessibilityService() {
                 if (session.status.value.overlay) session.cancel()
                 dismiss()
             } else refresh()
+        }
+    }
+    private val dragListener = object : DockDragListener {
+        override fun isSnapping() = snapAnimator != null
+
+        override fun onDragStart(rawX: Float, rawY: Float) {
+            if (!shown || screen != "dock") return
+            cancelSnap(commitPending = false)
+            val f = safeFrame()
+            val loc = IntArray(2)
+            dock.getLocationOnScreen(loc)
+            val currentCx: Float
+            val currentCy: Float
+            if (dock.isFloating) {
+                currentCx = (loc[0] - f.left) + dock.width / 2f + dock.floatingOffsetPx
+                currentCy = (loc[1] - f.top) + dock.height / 2f
+            } else {
+                val left = chupi.prefs.value.dockLeft
+                currentCx = (loc[0] - f.left) + dock.dp(if (left) 18 else 30).toFloat()
+                currentCy = (loc[1] - f.top) + dock.dp(46).toFloat()
+            }
+            dragAnchorCenterX = currentCx
+            dragAnchorCenterY = currentCy
+            dragStartRawX = rawX
+            dragStartRawY = rawY
+            dock.setFloating(true, chupi.prefs.value.dockLeft)
+            placeFloating(currentCx, currentCy, f)
+        }
+
+        override fun onDragMove(rawX: Float, rawY: Float) {
+            if (!shown || screen != "dock" || !dock.isFloating) return
+            val targetCx = dragAnchorCenterX + (rawX - dragStartRawX)
+            val targetCy = dragAnchorCenterY + (rawY - dragStartRawY)
+            placeFloating(targetCx, targetCy, safeFrame())
+        }
+
+        override fun onDragEnd(velocityX: Float, velocityY: Float) {
+            if (!shown || screen != "dock" || !dock.isFloating) return
+            val f = safeFrame()
+            val targetLeft = snapToLeft(floatCenterX, velocityX, f.width.toFloat())
+            val targetCx = if (targetLeft) dock.dp(18).toFloat() else (f.width - dock.dp(18)).toFloat()
+            val minDockCy = dock.dp(46).toFloat()
+            val maxDockCy = (f.usableHeight - dock.dp(54)).toFloat().coerceAtLeast(minDockCy)
+            val rawTargetCy = floatCenterY.coerceIn(minDockCy, maxDockCy)
+            val fraction = ((rawTargetCy + f.fitTop) / f.fullHeight).coerceIn(DOCK_MIN, DOCK_MAX)
+            val settledCy = (fraction * f.fullHeight - f.fitTop).coerceIn(minDockCy, maxDockCy)
+            pendingSnap = SnapTarget(targetLeft, fraction)
+            if (!ValueAnimator.areAnimatorsEnabled()) {
+                finishSnap(targetLeft, fraction)
+                return
+            }
+            val startCx = floatCenterX
+            val startCy = floatCenterY
+            snapAnimator = ValueAnimator.ofFloat(0f, 0.42f).apply {
+                duration = 420L
+                interpolator = LinearInterpolator()
+                addUpdateListener { anim ->
+                    if (snapAnimator !== anim) return@addUpdateListener
+                    if (!shown || screen != "dock") {
+                        cancelSnap(commitPending = true)
+                        return@addUpdateListener
+                    }
+                    val t = anim.animatedValue as Float
+                    val cx = springStep(startCx, targetCx, velocityX, t)
+                    val cy = springStep(startCy, settledCy, velocityY * 0.25f, t)
+                    placeFloating(cx, cy, safeFrame())
+                    if (t > 0.04f && abs(cx - targetCx) < 0.75f && abs(cy - settledCy) < 0.75f) {
+                        finishSnap(targetLeft, fraction)
+                    }
+                }
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (snapAnimator === animation) finishSnap(targetLeft, fraction)
+                    }
+                })
+                start()
+            }
         }
     }
 
@@ -107,6 +208,92 @@ class DockService : AccessibilityService() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!shown) return
+        if (dock.isFloating) {
+            val target = pendingSnap ?: SnapTarget(chupi.prefs.value.dockLeft, chupi.prefs.value.dock)
+            finishSnap(target.left, target.fraction)
+        } else {
+            position()
+            wm.updateViewLayout(dock, params)
+        }
+    }
+
+    private fun safeFrame(): Frame {
+        val metrics = wm.currentWindowMetrics
+        val bounds = metrics.bounds
+        val fit = metrics.windowInsets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+        val ime = metrics.windowInsets.getInsets(WindowInsets.Type.ime())
+        val width = (bounds.width() - fit.left - fit.right).coerceAtLeast(1)
+        val bottomInset = maxOf(fit.bottom, ime.bottom)
+        val usableHeight = (bounds.height() - fit.top - bottomInset).coerceAtLeast(1)
+        return Frame(
+            left = bounds.left + fit.left,
+            top = bounds.top + fit.top,
+            fitTop = fit.top,
+            width = width,
+            fullHeight = bounds.height().coerceAtLeast(1),
+            usableHeight = usableHeight
+        )
+    }
+
+    private fun placeFloating(centerX: Float, centerY: Float, f: Frame) {
+        val puckSize = dock.dp(56)
+        val half = puckSize / 2f
+        val minCx = dock.dp(18).toFloat()
+        val maxCx = (f.width - dock.dp(18)).toFloat().coerceAtLeast(minCx)
+        val clampedCx = centerX.coerceIn(minCx, maxCx)
+        val maxY = (f.usableHeight - puckSize - dock.dp(8)).coerceAtLeast(0)
+        val minCy = half
+        val maxCy = (maxY + half).coerceAtLeast(minCy)
+        val clampedCy = centerY.coerceIn(minCy, maxCy)
+
+        val maxWinX = (f.width - puckSize).coerceAtLeast(0)
+        val winX = (clampedCx - half).roundToInt().coerceIn(0, maxWinX)
+        val winY = (clampedCy - half).roundToInt().coerceIn(0, maxY)
+        val offsetPx = clampedCx - (winX + half)
+
+        floatCenterX = clampedCx
+        floatCenterY = clampedCy
+
+        params.gravity = Gravity.LEFT or Gravity.TOP
+        params.width = puckSize
+        params.height = puckSize
+        params.x = winX
+        params.y = winY
+        dock.setFloatingOffset(offsetPx)
+        if (shown) wm.updateViewLayout(dock, params)
+    }
+
+    private fun cancelSnap(commitPending: Boolean) {
+        val anim = snapAnimator
+        snapAnimator = null
+        anim?.cancel()
+        val target = pendingSnap
+        pendingSnap = null
+        if (commitPending && target != null) {
+            chupi.update { it.copy(dock = target.fraction, dockLeft = target.left) }
+        }
+    }
+
+    private fun finishSnap(left: Boolean, fraction: Float) {
+        val anim = snapAnimator
+        snapAnimator = null
+        anim?.cancel()
+        pendingSnap = null
+        chupi.update { it.copy(dock = fraction, dockLeft = left) }
+        if (shown && screen == "dock") {
+            dock.setFloating(false, left)
+            params.gravity = (if (left) Gravity.LEFT else Gravity.RIGHT) or Gravity.TOP
+            params.width = dock.barWidth
+            params.height = dock.dp(92)
+            params.x = 0
+            position(fraction)
+            wm.updateViewLayout(dock, params)
+        }
+    }
+
     private fun valid(info: EditorInfo?) = info != null && !locked && info.packageName != packageName &&
         info.packageName != null && eligible(info.inputType)
 
@@ -146,6 +333,7 @@ class DockService : AccessibilityService() {
     }
 
     private fun dismiss() {
+        cancelSnap(commitPending = true)
         if (shown) wm.removeViewImmediate(dock)
         shown = false
         screen = ""
@@ -154,38 +342,29 @@ class DockService : AccessibilityService() {
     private fun show(state: String, force: Boolean = false) {
         if (!live || locked) return
         if (screen == state && shown && !force) return
+        cancelSnap(commitPending = true)
         reset?.cancel()
         screen = state
-        val modes = chupi.prefs.value.allModes
+        val cfg = chupi.prefs.value
+        val modes = cfg.allModes
         val mode = modes.getOrNull(modeIndex) ?: modes.first()
-        dock.drawState(state, mode.name, ::action, ::drag)
+        dock.drawState(state, mode.name, cfg.dockLeft, ::action, dragListener)
+        params.gravity = (if (cfg.dockLeft) Gravity.LEFT else Gravity.RIGHT) or Gravity.TOP
         params.width = dock.barWidth
         params.height = dock.dp(if (state == "dock") 92 else 68)
         params.x = if (state == "dock") 0 else dock.dp(6)
-        position()
+        position(cfg.dock)
         if (shown) wm.updateViewLayout(dock,params) else wm.addView(dock,params)
         shown = true
     }
 
-    private fun position() {
-        val metrics = wm.currentWindowMetrics
-        val insets = metrics.windowInsets.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.systemBars())
-        val height = metrics.bounds.height()
-        val maximum = (height - insets.bottom - insets.top - params.height - dock.dp(8)).coerceAtLeast(0)
-        params.y = (((dragging ?: chupi.prefs.value.dock) * height).toInt() - params.height / 2 - insets.top)
+    private fun position(fraction: Float = chupi.prefs.value.dock) {
+        val f = safeFrame()
+        val maximum = (f.usableHeight - params.height - dock.dp(8)).coerceAtLeast(0)
+        params.y = ((fraction * f.fullHeight).toInt() - params.height / 2 - f.fitTop)
             .coerceIn(0, maximum)
     }
-    private fun drag(delta: Float, done: Boolean) {
-        val fraction = ((dragging ?: chupi.prefs.value.dock) + delta/wm.currentWindowMetrics.bounds.height())
-            .coerceIn(.10f,.78f)
-        dragging = fraction
-        position()
-        if (shown) wm.updateViewLayout(dock,params)
-        if (done) {
-            dragging = null
-            chupi.update { it.copy(dock = fraction) }
-        }
-    }
+
     private fun action(key: String) {
         val config = chupi.prefs.value
         when (key) {
@@ -215,6 +394,7 @@ class DockService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
     override fun onInterrupt() { if (session.status.value.overlay) session.cancel() }
     override fun onDestroy() {
+        cancelSnap(commitPending = true)
         if (live) unregisterReceiver(lockReceiver)
         live = false
         chupi.connected.value = false

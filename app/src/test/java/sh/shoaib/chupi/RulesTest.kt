@@ -14,12 +14,17 @@ class RulesTest {
         assertEquals("Natural",cfg.current.name)
         assertNull(cfg.cloudBackup)
         assertEquals(7,cfg.days)
+        assertFalse(cfg.dockLeft)
     }
     @Test fun roundTrip() {
         val cfg = Config(theme = "System",mode = "My style",dictionary = "মিতা",instructions = "Stay casual.",
-            modes = listOf(Mode("My style","Fix typos",ELEVEN,CLAUDE)),keys = mapOf(CLAUDE to "secret"))
+            modes = listOf(Mode("My style","Fix typos",ELEVEN,CLAUDE)),keys = mapOf(CLAUDE to "secret"),
+            dock = .62f,dockLeft = true)
         val decoded = Config.decode(cfg.encode())
         assertEquals(cfg, decoded)
+        assertTrue(decoded.dockLeft)
+        assertEquals(.62f, decoded.dock, .001f)
+        assertFalse(Config.decode("{}").dockLeft)
         assertEquals(ELEVEN, decoded.recognizer)
         assertEquals(CLAUDE, decoded.cleaner)
         assertFalse(decoded.toString().contains("secret"))
@@ -73,5 +78,31 @@ class RulesTest {
         assertFalse(faithfulTranscript("Meet Hasan","Meet Hassan"))
         assertFalse(faithfulTranscript("আমি tomorrow আসব","আমি আসব"))
         assertFalse(faithfulTranscript("send the message","Sure, send the message."))
+    }
+
+    @Test fun dockSnapPrefersNearestEdgeAndRespectsFlingVelocity() {
+        // Slow drags snap purely by which half of the screen the puck is on.
+        assertTrue(snapToLeft(centerX = 320f, velocityX = 0f, safeWidth = 1080f))
+        assertFalse(snapToLeft(centerX = 760f, velocityX = 0f, safeWidth = 1080f))
+        assertFalse(snapToLeft(centerX = 540f, velocityX = 0f, safeWidth = 1080f))
+        // A brisk leftward flick from past center crosses over to the left edge.
+        assertTrue(snapToLeft(centerX = 650f, velocityX = -1500f, safeWidth = 1080f))
+        // A brisk rightward flick from left of center crosses over to the right edge.
+        assertFalse(snapToLeft(centerX = 430f, velocityX = 1500f, safeWidth = 1080f))
+    }
+
+    @Test fun springSettlesAtTargetWithoutCrossingEdge() {
+        // Moving from center-left (400px) to left edge (54px) with strong leftward flick.
+        assertEquals(400f, springStep(400f, 54f, -3500f, 0f), 0.01f)
+        var prev = 400f
+        for (ms in 10..420 step 10) {
+            val pos = springStep(400f, 54f, -3500f, ms / 1000f)
+            assertTrue("Should not cross past left target at ${ms}ms: $pos", pos >= 53.9f)
+            assertTrue("Should move smoothly toward target at ${ms}ms: $pos vs $prev", pos <= prev + 0.01f)
+            prev = pos
+        }
+        assertEquals(54f, springStep(400f, 54f, -3500f, 0.42f), 1.5f)
+        // Moving from left half (400px) to right edge (1026px) with zero velocity.
+        assertEquals(1026f, springStep(400f, 1026f, 0f, 0.42f), 1.5f)
     }
 }

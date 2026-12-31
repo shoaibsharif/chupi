@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.5](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.5)
+
+- Drag the floating waveform anywhere on the screen; it detaches into a floating circle and snaps smoothly to the left or right edge when released.
+- Remember both the chosen side and vertical position across sessions, and mirror the recording and mode controls when docked on the left edge.
+- Exclude the small floating tab from Android’s edge Back gesture so dragging inward from either edge works reliably.
+
 ## [0.1.4](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.4)
 
 - [Select a specific model](docs/models.md#use-a-cloud-provider) for speech, cleanup, custom modes and cloud fallback.
