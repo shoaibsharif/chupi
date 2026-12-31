@@ -14,10 +14,11 @@ Chupi supports **ARM64 Android phones running Android 13 or newer**. The APK is 
 ## Enable the floating button
 
 1. In Chupi, tap **Floating button**. Read the disclosure, then tap **Open settings**.
-2. Find **Chupi dictation** in Android Accessibility. On some phones it appears under **Downloaded apps** or **Installed apps**. Enable the service and return to Chupi.
-3. Open a message draft, put the cursor in the text field and find the waveform on the right edge. Your usual keyboard stays active.
+2. Find **Chupi dictation** in Android Accessibility. On some phones it appears under **Downloaded apps** or **Installed apps**. Turn on the service. The separate shortcut is optional.
+3. Return to Chupi. On **Home**, check that **Floating button** says **Ready in other apps**.
+4. In another app, tap a message draft or a search field, such as **Search contacts**. Look for a small black tab with a white waveform on the right edge. Tap the tab to open the recording bar. Your usual keyboard stays active.
 
-Accessibility is optional. If Android blocks the setting, review [Android’s restricted settings guidance](https://support.google.com/android/answer/12623953?hl=en) and [how Chupi uses the permission](privacy.md#accessibility). Only enable access for a build you trust. You can keep using **Home** without it.
+If you see **App was denied access**, review [Android’s restricted settings guidance](https://support.google.com/android/answer/12623953?hl=en) and [how Chupi uses the permission](privacy.md#accessibility). Only for a build you trust, open **Settings → Apps → Chupi → ⋮ → Allow restricted settings** and confirm. Return to Accessibility to turn on **Chupi dictation**. You can keep using **Home** without Accessibility.
 
 | Gesture | Result |
 | --- | --- |
@@ -74,7 +75,7 @@ The current release certificate’s SHA-256 fingerprint is `fe061f0418351348074c
 
 | Symptom | What to try |
 | --- | --- |
-| No floating button | Confirm the service is enabled. Unlock the phone and focus a normal text field outside Chupi. Password fields are excluded. |
+| No floating button | Version 0.1.1 crashes when the service starts. [Update in place](#update-an-existing-install). If **Ready in other apps** is missing on Home, switch **Chupi dictation** off and back on in Accessibility. Try a normal text field outside Chupi. Password fields are excluded. |
 | The button says **Inserted** but the field is empty | Some editors reject the Android text command silently. Recover the result from **History** if saving is enabled, or dictate on **Home** and copy. |
 | The microphone stays silent | Allow microphone access in Android settings and check the phone’s microphone privacy toggle. Test on **Home** first. |
 | A short phrase uses the wrong language | Choose **Models → Spoken language → Bangla** or **English**. Try a longer sentence. |

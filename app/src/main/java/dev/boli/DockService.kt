@@ -51,7 +51,6 @@ class DockService : AccessibilityService() {
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
         PixelFormat.TRANSLUCENT).apply {
         gravity = Gravity.RIGHT or Gravity.TOP
-        title = getString(R.string.app_name)
         setFitInsetsTypes(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
     }
     private val lockReceiver = object : BroadcastReceiver() {
@@ -78,6 +77,8 @@ class DockService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         if (live) return
+        // Android attaches the service context after construction.
+        params.title = getString(R.string.app_name)
         live = true
         chupi.connected.value = true
         registerReceiver(lockReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) },

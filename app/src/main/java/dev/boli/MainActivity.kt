@@ -227,7 +227,14 @@ fun Access() {
     }
     if (disclosure) AlertDialog(onDismissRequest = { disclosure = false },
         title = { Text("Use Chupi in other apps") },text = {
-            Text(stringResource(R.string.disclosure) + "\n\nTo enable it, choose ${stringResource(R.string.dictation_service)} in Accessibility. This is optional.")
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.disclosure))
+                if (!active) {
+                    Text("To use this optional feature, turn on Chupi dictation in Accessibility.")
+                    Text("If Android blocks access, only proceed if you trust this APK. Go to Settings → Apps → Chupi → ⋮ → Allow restricted settings, then return to Accessibility.")
+                }
+                Text("Tap a message field in another app. Look for the waveform on the right edge and tap it to open the recording bar.")
+            }
         },confirmButton = { TextButton({ disclosure = false; context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Open settings") } },
         dismissButton = { TextButton({ disclosure = false }) { Text("Cancel") } })
 }

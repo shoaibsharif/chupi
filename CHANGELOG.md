@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.2)
+
+- Fixed a crash that prevented the floating button from appearing after you enabled Chupi dictation.
+- Added [setup instructions](docs/install.md#enable-the-floating-button) for restricted settings and the right-edge waveform.
+
+Install this APK over 0.1.1 to keep your settings. If Home does not show **Ready in other apps**, switch **Chupi dictation** off and back on in Accessibility.
+
 ## [0.1.1](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.1)
 
 First public Android release for ARM64 phones running Android 13 or later.
