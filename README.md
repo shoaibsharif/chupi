@@ -31,7 +31,8 @@ The APK includes [TinyASR](https://github.com/dkaraush/tinyasr) and automatic la
 | Write Bangla in Latin letters | Choose **Banglish** in [writing modes](docs/models.md#writing-modes). |
 | Keep the recognizer’s exact output | Select **Verbatim**. |
 | Help Chupi spell a name | Add it under **Settings → Personal dictionary**. |
-| Use your own models or API keys | See [imports and providers](docs/models.md). |
+| Use your own local model | [Import a compatible file](docs/models.md#import-a-local-model). |
+| Choose a cloud model | [Add a key](docs/models.md#use-a-cloud-provider), then pick models separately under **Models → Speech** and **Models → Cleanup**. |
 | Control what leaves your phone | Read the [privacy guide](docs/privacy.md). |
 
 Chupi keeps encrypted history for seven days by default. Cloud speech, cloud cleanup and automatic cloud fallback are separate choices. Read [what each provider receives](docs/privacy.md#network-requests) before enabling one.

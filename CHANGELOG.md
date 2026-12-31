@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.4](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.4)
+
+- [Select a specific model](docs/models.md#use-a-cloud-provider) for speech, cleanup, custom modes and cloud fallback.
+- See the chosen models on Home and the models used for each result in History.
+- Keep existing keys and model selections when updating from 0.1.3.
+
 ## [0.1.3](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.3)
 
 - Changed the Android application ID and Kotlin namespace to `sh.shoaib.chupi`. Android installs this version separately from 0.1.1 and 0.1.2. [Follow the one-time setup](docs/install.md#update-an-existing-install).

@@ -50,7 +50,7 @@ fun Modes() {
                     IconButton({ editing = mode.copy(name = "") }) { Icon(Icons.Outlined.ContentCopy,"Duplicate ${mode.name}") }
                 }
                 Muted(mode.prompt)
-                if (!builtin) Muted("${mode.speech}  ·  ${mode.text}")
+                if (!builtin) Muted("${speechCloud.label(mode.speech)}  ·  ${textCloud.label(mode.text)}")
             }
         }
     }
@@ -70,14 +70,14 @@ fun Modes() {
                     if (exists) Muted("Choose a different name.")
                     OutlinedTextField(value.prompt,{ value = value.copy(prompt = it.take(2000)) },
                         label = { Text("Writing instructions") },minLines = 3)
-                    Choice("Speech",listOf(DEFAULT)+cfg.localSpeech+speechCloud.filter { cfg.allowed(it) },value.speech) {
+                    ModelChoice("Speech", value.speech, speechCloud, cfg.localSpeech, inherit = true) {
                         value = value.copy(speech = it)
                     }
-                    Choice("Cleanup",listOf(DEFAULT)+cfg.localText+textCloud.filter { cfg.allowed(it) }+RAW,value.text) {
+                    ModelChoice("Cleanup", value.text, textCloud, cfg.localText, inherit = true) {
                         value = value.copy(text = it)
                     }
-                    if (value.speech in speechCloud) Muted("This mode sends audio to ${value.speech}.")
-                    if (value.text in textCloud) Muted("This mode sends text and instructions to ${value.text}.")
+                    speechCloud[value.speech]?.let { Muted("This mode sends audio to ${it.provider}.") }
+                    textCloud[value.text]?.let { Muted("This mode sends text and instructions to ${it.provider}.") }
                 }
             },
             confirmButton = {
@@ -101,7 +101,7 @@ fun ResultPanel(d: Dictation, row: Entry? = null, home: () -> Unit = {}) {
         if (row != null) Muted(DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT).format(Date(row.time)))
         Text(d.text,fontSize = 18.sp,lineHeight = 27.sp)
         Muted("${d.mode}  ·  ${d.seconds}s  ·  ${if (d.cloud) "Cloud" else "On device"}")
-        Muted("${d.speech}  ·  ${d.cleanup}  ·  ${languageNames[d.language] ?: d.language}")
+        Muted("${speechCloud.label(d.speech)}  ·  ${textCloud.label(d.cleanup)}  ·  ${languageNames[d.language] ?: d.language}")
         if (d.reason.isNotBlank()) Muted(d.reason)
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton({ a.copyText(d.text) }) { Text("Copy") }

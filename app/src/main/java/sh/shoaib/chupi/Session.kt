@@ -26,7 +26,7 @@ data class Status(
 class Session(private val app: Chupi) {
     val status = MutableStateFlow(Status())
     val busy get() = status.value.busy
-    private val cloud = Providers(app)
+    private val cloud = Providers { app.prefs.value }
     private var job: Job? = null
     private var stop = CompletableDeferred<Unit>()
     private var skip = CompletableDeferred<Unit>()
@@ -86,7 +86,7 @@ class Session(private val app: Chupi) {
                 complete(cfg, transcript, seconds, cfg.recognizer)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                fail(if (cfg.recognizer in speechCloud) "Transcription failed. Check your key and connection."
+                fail(if (cfg.recognizer in speechCloud) "Transcription failed. Check your key, model access and connection."
                      else "Couldn't transcribe. Check the microphone and speech model.")
             }
         }
@@ -181,7 +181,7 @@ class Session(private val app: Chupi) {
             output = checked(attempt(60_000L + seconds * 100L) {
                 val result = mutableListOf<String>()
                 for (part in chunks(raw,3500)) {
-                    if (local) check(app.prefs.value.cloudBackup == remote)
+                    if (local) check(textCloud[app.prefs.value.cloudBackup.orEmpty()] == textCloud[remote])
                     result += cloud.cleanup(remote, prompt, part)
                 }
                 result.joinToString(" ")
@@ -193,9 +193,11 @@ class Session(private val app: Chupi) {
             skip.isCompleted -> "Cleanup skipped"
             changedContent -> "Kept the transcript because cleanup changed the wording"
             local && !app.models.available(cfg.cleaner) && remote == null -> "Download a text model for cleanup"
+            remote != null -> "Cleanup unavailable. Check your key, model access and connection."
             else -> "Cleanup unavailable"
         }
-        val result = Dictation(raw, output ?: raw, cfg.mode, seconds, speech, used, transcript.language, reason)
+        val result = Dictation(raw, output ?: raw, cfg.mode, seconds, speechCloud[speech]?.id ?: speech,
+            textCloud[used]?.id ?: used, transcript.language, reason)
         app.save(result)
         status.update { it.copy(phase = Phase.Finished, result = result) }
     }

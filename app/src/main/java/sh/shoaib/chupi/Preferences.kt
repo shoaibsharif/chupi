@@ -109,20 +109,22 @@ fun ModelPage() {
     }
     Page {
         Heading("Models")
-        Muted("Choose a speech model, then a model to clean up the transcript. Custom modes can override these choices.")
+        Muted("Choose a model for each step. Add an API key below to see that provider’s models.")
         Panel {
             Choice("Spoken language",languageNames.values.toList(),languageNames.getValue(cfg.language)) { name ->
                 a.update { it.copy(language = languageNames.entries.first { item -> item.value == name }.key) }
             }
-            Choice("Speech",cfg.localSpeech + speechCloud.filter { cfg.allowed(it) },cfg.speech) { selected ->
+            ModelChoice("Speech", cfg.speech, speechCloud, cfg.localSpeech) { selected ->
                 if (selected in speechCloud) selectSpeech = selected else a.update { it.copy(speech = selected) }
             }
-            Choice("Cleanup",cfg.localText + textCloud.filter { cfg.allowed(it) } + RAW,cfg.text) { selected ->
+            ModelChoice("Cleanup", cfg.text, textCloud, cfg.localText) { selected ->
                 a.update { it.copy(text = selected) }
             }
         }
         if (cfg.offline) Muted("Offline only is on. Select local models to dictate.")
-        if (cfg.text in textCloud) Muted("${cfg.text} receives the transcript and your instructions.")
+        if (cfg.current.speech != DEFAULT || cfg.current.text != DEFAULT)
+            Muted("${cfg.mode} overrides these defaults. It uses ${speechCloud.label(cfg.recognizer)} and ${textCloud.label(cfg.cleaner)}.")
+        if (!cfg.offline) textCloud[cfg.cleaner]?.let { Muted("${it.provider} receives the transcript and your instructions.") }
         Section("On this device")
         Text("TinyASR  ·  Included",fontWeight = FontWeight.Medium)
         Muted("Auto-detects Bangla and English. For other TinyASR files, Automatic uses their first language.")
@@ -164,8 +166,12 @@ fun ModelPage() {
                 if (added) IconButton({ remove = name }) { Icon(Icons.Outlined.Delete,"Remove $name key") }
             }
         }
-        Choice("Cloud fallback",listOf("Off") + textCloud.filter { cfg.allowed(it) },cfg.fallback.ifBlank { "Off" }) {
-            if (it == "Off") a.update { value -> value.copy(fallback = "") } else fallback = it
+        if (cfg.keys.isNotEmpty()) Muted(if (cfg.offline)
+            "Turn off Offline only in Settings to see cloud models."
+        else "To use a saved key, choose a model under Speech or Cleanup at the top of this screen.")
+        HorizontalDivider(color = colors.outlineVariant)
+        ModelChoice("Cloud fallback", cfg.fallback, textCloud, emptyList()) { selected ->
+            if (selected.isEmpty()) a.update { it.copy(fallback = "") } else fallback = selected
         }
         Muted("If local cleanup times out or fails, the selected provider can finish it. Without fallback you get the transcript immediately.")
         Spacer(Modifier.height(18.dp))
@@ -173,17 +179,18 @@ fun ModelPage() {
     if (provider.isNotEmpty()) EditText("$provider key","","Paste a personal API key. Use a limited key and set a spending limit with the provider.",true,{ provider = "" }) { key ->
         a.update { it.copy(keys = it.keys + (provider to key)) }
     }
-    if (selectSpeech.isNotEmpty()) Confirm("Send audio to $selectSpeech?","Recordings will be sent directly to $selectSpeech for transcription while this model is selected.","Use provider",{ selectSpeech = "" }) {
-        a.update { it.copy(speech = selectSpeech) }
+    speechCloud[selectSpeech]?.let { model ->
+        Confirm("Send audio to ${model.provider}?","Recordings will go directly to ${model.provider} for transcription with ${model.name}.","Use model",{ selectSpeech = "" }) {
+            a.update { it.copy(speech = model.id) }
+        }
     }
-    if (fallback.isNotEmpty()) Confirm("Allow $fallback fallback?","If on-device cleanup fails or runs out of time, Chupi will automatically send the transcript and instructions to $fallback. Audio stays local with TinyASR.","Allow",{ fallback = "" }) {
-        a.update { it.copy(fallback = fallback) }
+    textCloud[fallback]?.let { model ->
+        Confirm("Allow ${model.provider} fallback?","If local cleanup fails or times out, Chupi will send the transcript and instructions to ${model.provider} for cleanup with ${model.name}. Audio stays local with TinyASR.","Allow",{ fallback = "" }) {
+            a.update { it.copy(fallback = model.id) }
+        }
     }
     if (remove.isNotBlank()) Confirm("Remove $remove?",if (remove in providers) "Remove this key from Chupi and reset affected model choices." else "Delete the local file and reset affected model choices.","Remove",{ remove = "" }) {
-        if (remove in providers) a.update { c -> c.copy(keys = c.keys - remove,
-            fallback = if (c.fallback == remove) "" else c.fallback, speech = if (c.speech == remove) TINY else c.speech,
-            text = if (c.text == remove) RAW else c.text,
-            modes = c.modes.map { it.copy(speech = if (it.speech == remove) DEFAULT else it.speech,text = if (it.text == remove) DEFAULT else it.text) }) }
+        if (remove in providers) a.update { it.withoutKey(remove) }
         else a.models.remove(remove)
     }
 }

@@ -330,11 +330,16 @@ private fun Home(go: (Int) -> Unit) {
             }
         } else if (s.error.isNotEmpty()) Muted(s.error,true)
         else {
-            val local = cfg.recognizer !in speechCloud
             val missing = cfg.cleaner in listOf(SMALL,LARGE) && cfg.cleaner !in installed
             val engine = if (missing) cfg.cloudBackup ?: "Transcript only" else cfg.cleaner
-            Muted("${cfg.recognizer}  ·  $engine",true)
-            if (!local || engine in textCloud) Muted(if (!local) "Audio goes to ${cfg.recognizer}" else "Text goes to $engine",true)
+            val speech = speechCloud[cfg.recognizer]
+            val text = textCloud[engine]
+            Muted("${speech?.name ?: cfg.recognizer}  ·  ${text?.name ?: engine}",true)
+            if (cfg.offline && (speech != null || text != null)) Muted("Offline only blocks cloud models",true)
+            else if (speech != null || text != null) Muted(listOfNotNull(
+                speech?.let { "Audio goes to ${it.provider}" },
+                text?.let { "Text goes to ${it.provider}" }
+            ).joinToString("  ·  "),true)
         }
         Spacer(Modifier.height(if (reviewing) 18.dp else 40.dp))
         if (s.result != null) ResultPanel(s.result!!)

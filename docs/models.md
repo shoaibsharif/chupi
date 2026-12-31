@@ -58,17 +58,26 @@ A recognized file header does not guarantee that the model can run. If loading f
 
 ## Use a cloud provider
 
-Read [what leaves your phone](privacy.md#network-requests) first. In **Models → Your API keys**, choose **Add key** next to the provider and save your own key. Select the provider under **Speech** or **Cleanup** to use it. The provider may bill your account.
+Read [what leaves your phone](privacy.md#network-requests) first. The provider may bill your account.
 
-| Provider | Speech model | Cleanup model |
+1. In **Models → Your API keys**, tap **Add key** for a provider and save your key. If the button says **Replace**, the key is already saved.
+2. Return to the top of **Models**. Tap **Speech** and choose a transcription model under OpenAI or ElevenLabs. Confirm before sending audio. Keep **TinyASR** to transcribe locally.
+3. Tap **Cleanup** and choose a writing model under OpenAI or Anthropic. To keep the raw transcript, choose **No cleanup**.
+4. Check **Home** for the active pair. A custom mode can override either choice. **Verbatim** always skips cleanup.
+
+For example, choose **ElevenLabs · Scribe v3** for speech and **OpenAI · GPT-5.4 mini** for cleanup. ElevenLabs receives the audio and OpenAI receives the transcript and instructions. You can use OpenAI for both steps with a single key.
+
+| Provider | Speech | Cleanup |
 | --- | --- | --- |
-| OpenAI | `gpt-4o-mini-transcribe` | `gpt-4.1-mini` |
-| Anthropic | — | `claude-haiku-4-5` |
-| ElevenLabs | `scribe_v2` | — |
+| OpenAI | [GPT Transcribe, GPT-4o mini Transcribe, GPT-4o Transcribe, Whisper 1](https://developers.openai.com/api/docs/guides/speech-to-text) | [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini), [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra), GPT-4.1 mini, GPT-4o mini, GPT-4.1 |
+| ElevenLabs | [Scribe v3, Scribe v2, Scribe v1](https://elevenlabs.io/docs/overview/models) | — |
+| Anthropic | — | [Claude Haiku 5.5, Sonnet 5.6, Opus 5.6, Haiku 4.5, Sonnet 4.6](https://platform.claude.com/docs/en/models/overview) |
 
-These are the model IDs requested by [the current app](../app/src/main/java/sh/shoaib/chupi/Cloud.kt). Availability depends on the provider and your account.
+Chupi uses a [built-in list of model IDs](../app/src/main/java/sh/shoaib/chupi/CloudModels.kt). Opening a picker or saving a key makes no provider requests. A listed model may be unavailable to your account. **Legacy** marks older models that providers may retire. Check [OpenAI’s retirement schedule](https://developers.openai.com/api/docs/deprecations) if an older model stops working.
 
-For local speech with optional cloud help, leave **Speech** on **TinyASR**, choose local cleanup, then select and confirm one **Cloud fallback** provider. To block provider calls, enable **Settings → Offline only** and select local models. Check custom mode overrides too.
+**Upgrading from 0.1.3** keeps your saved keys and previous models. OpenAI used GPT-4o mini Transcribe for speech and GPT-4.1 mini for cleanup. ElevenLabs used Scribe v2 and Anthropic used Haiku 4.5. You can change each independently.
+
+For optional backup, choose a local cleanup model, then select and confirm a specific **Cloud fallback** model. Fallback only applies to local cleanup. Removing a key resets its selections, including custom mode overrides. **Settings → Offline only** hides cloud choices and blocks provider requests.
 
 ## When cleanup takes too long
 

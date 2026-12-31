@@ -89,7 +89,8 @@ The current release certificate’s SHA-256 fingerprint is `fe061f0418351348074c
 | The microphone stays silent | Allow microphone access in Android settings and check the phone’s microphone privacy toggle. Test on **Home** first. |
 | A short phrase uses the wrong language | Choose **Models → Spoken language → Bangla** or **English**. Try a longer sentence. |
 | Text is unchanged | Check **Models → Cleanup**, the active mode and the model download. [Cleanup can fall back to the transcript](models.md#when-cleanup-takes-too-long). |
-| Cloud speech is unavailable | Check the selected key and **Offline only**. To stay offline, choose **TinyASR** for speech, including in mode overrides. |
+| A cloud model is missing | Check **Models → Your API keys** and **Settings → Offline only**, then open **Speech** or **Cleanup** at the top of Models. [See supported models](models.md#use-a-cloud-provider). |
+| Cloud speech is unavailable | Check the selected model, key and **Offline only**. To stay offline, choose **TinyASR** for speech, including in mode overrides. |
 | A model will not install | Check the file type, free space and connection. Try the smaller [local model](models.md#add-local-cleanup). |
 
 If the problem persists, [report a bug](https://github.com/shoaibsharif/chupi/issues/new/choose) using a made-up sentence. Keep private text, recordings and keys out of public reports.
