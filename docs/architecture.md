@@ -26,19 +26,19 @@ flowchart TD
 
 ## Capture and language selection
 
-[Capture.kt](../app/src/main/java/dev/boli/Capture.kt) starts a microphone foreground service. The overlay uses a short-lived activity to make the request. [Session.kt](../app/src/main/java/dev/boli/Session.kt) reads 16 kHz mono PCM, separates segments at pauses after 12 seconds, and caps each segment at 30 seconds. Transcription can start while recording continues.
+[Capture.kt](../app/src/main/java/sh/shoaib/chupi/Capture.kt) starts a microphone foreground service. The overlay uses a short-lived activity to make the request. [Session.kt](../app/src/main/java/sh/shoaib/chupi/Session.kt) reads 16 kHz mono PCM, separates segments at pauses after 12 seconds, and caps each segment at 30 seconds. Transcription can start while recording continues.
 
-[Models.kt](../app/src/main/java/dev/boli/Models.kt) prepares model files. The [JNI bridge](../app/src/main/cpp/native.cpp) serializes native recognition. Automatic mode compares Bangla and English. When detection is uncertain, it falls back to the last recognized language, initially Bangla. TinyASR takes one language per segment. Imported speech models follow the [import rules](models.md#import-a-local-model).
+[Models.kt](../app/src/main/java/sh/shoaib/chupi/Models.kt) prepares model files. The [JNI bridge](../app/src/main/cpp/native.cpp) serializes native recognition. Automatic mode compares Bangla and English. When detection is uncertain, it falls back to the last recognized language, initially Bangla. TinyASR takes one language per segment. Imported speech models follow the [import rules](models.md#import-a-local-model).
 
 ## Processing and fallback
 
-[Core.kt](../app/src/main/java/dev/boli/Core.kt) resolves the active mode, model overrides and prompt. [Session.kt](../app/src/main/java/dev/boli/Session.kt) warms a local writing model during recording and applies the [cleanup budget](models.md#when-cleanup-takes-too-long) once the transcript is ready. The Natural mode check compares normalized word order and numeric tokens. It can detect dropped words but cannot verify the meaning of punctuation or the accuracy of speech recognition.
+[Core.kt](../app/src/main/java/sh/shoaib/chupi/Core.kt) resolves the active mode, model overrides and prompt. [Session.kt](../app/src/main/java/sh/shoaib/chupi/Session.kt) warms a local writing model during recording and applies the [cleanup budget](models.md#when-cleanup-takes-too-long) once the transcript is ready. The Natural mode check compares normalized word order and numeric tokens. It can detect dropped words but cannot verify the meaning of punctuation or the accuracy of speech recognition.
 
-[Cloud.kt](../app/src/main/java/dev/boli/Cloud.kt) builds provider requests. Cloud speech and cloud text are independent decisions. A local cleanup failure can route text to a configured fallback. It never changes the speech provider.
+[Cloud.kt](../app/src/main/java/sh/shoaib/chupi/Cloud.kt) builds provider requests. Cloud speech and cloud text are independent decisions. A local cleanup failure can route text to a configured fallback. It never changes the speech provider.
 
 ## Delivery
 
-[DockService.kt](../app/src/main/java/dev/boli/DockService.kt) uses Android’s accessibility input method and a non-focusable overlay. [FloatingBar.kt](../app/src/main/java/dev/boli/FloatingBar.kt) draws the controls and handles taps, holds and drags.
+[DockService.kt](../app/src/main/java/sh/shoaib/chupi/DockService.kt) uses Android’s accessibility input method and a non-focusable overlay. [FloatingBar.kt](../app/src/main/java/sh/shoaib/chupi/FloatingBar.kt) draws the controls and handles taps, holds and drags.
 
 For overlay sessions, the service checks the current editor at completion and calls `commitText`. It does not issue a send action. Android provides no acknowledgment that the destination displayed the text. If no eligible editor is available, Chupi can offer Copy. Standalone sessions display the result on Home.
 
@@ -46,11 +46,11 @@ For overlay sessions, the service checks the current editor at completion and ca
 
 | Area | Source |
 | --- | --- |
-| Onboarding, appearance and Home | [MainActivity.kt](../app/src/main/java/dev/boli/MainActivity.kt) |
-| Permissions, model choices and API keys | [Preferences.kt](../app/src/main/java/dev/boli/Preferences.kt) |
-| Mode editor, history and reprocessing | [Writing.kt](../app/src/main/java/dev/boli/Writing.kt) |
-| Encrypted settings and Room history | [Storage.kt](../app/src/main/java/dev/boli/Storage.kt) |
-| JVM and Android tests | [Unit tests](../app/src/test/java/dev/boli) and [device tests](../app/src/androidTest/java/dev/boli) |
+| Onboarding, appearance and Home | [MainActivity.kt](../app/src/main/java/sh/shoaib/chupi/MainActivity.kt) |
+| Permissions, model choices and API keys | [Preferences.kt](../app/src/main/java/sh/shoaib/chupi/Preferences.kt) |
+| Mode editor, history and reprocessing | [Writing.kt](../app/src/main/java/sh/shoaib/chupi/Writing.kt) |
+| Encrypted settings and Room history | [Storage.kt](../app/src/main/java/sh/shoaib/chupi/Storage.kt) |
+| JVM and Android tests | [Unit tests](../app/src/test/java/sh/shoaib/chupi) and [device tests](../app/src/androidTest/java/sh/shoaib/chupi) |
 | Light and dark design studies | [Self-contained HTML boards](../taste/chupi/boards.html), opened locally in a browser |
 
-The `dev.boli` namespace, application ID, native symbol names and original Keystore alias preserve compatibility with early builds. Renaming them requires a migration plan.
+The [Android application ID and Kotlin namespace](../app/build.gradle.kts) are `sh.shoaib.chupi`. The JNI entry point in `libchupi.so` and the [R8 keep rule](../app/proguard-rules.pro) refer to `sh.shoaib.chupi.NativeSpeech`. The [installation guide](install.md#update-an-existing-install) explains the one-time change in version 0.1.3.

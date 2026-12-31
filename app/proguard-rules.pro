@@ -1,2 +1,2 @@
--keep class dev.boli.NativeSpeech { *; }
+-keep class sh.shoaib.chupi.NativeSpeech { *; }
 -keep class com.google.ai.edge.litertlm.** { *; }

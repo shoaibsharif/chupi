@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts

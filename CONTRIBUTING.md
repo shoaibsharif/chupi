@@ -27,7 +27,7 @@ CI runs these checks on Linux with read-only repository access. The release vari
 Choose the checks relevant to your change. State which ones ran on real hardware and which ran in an emulator.
 
 - Start with microphone access denied, then allow it. Try Home, Stop and Cancel.
-- Enable **Chupi dictation** in Accessibility on the signed build. Check for **Ready in other apps** on Home, then tap and hold the waveform in another app to verify the mode picker. Tap once to verify the recording bar.
+- Enable **Chupi floating button** in Accessibility on the signed build. Check for **Ready in other apps** on Home, then tap and hold the waveform in another app to verify the mode picker. Tap once to verify the recording bar.
 - Test a Bangla phrase, an English phrase, a name and a number. Try automatic and fixed language choices.
 - Focus a normal text field, then switch fields before processing finishes. Confirm insertion targets the active cursor and never presses Send.
 - Try a password field, a locked screen and an editor that rejects input.

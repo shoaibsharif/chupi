@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.*

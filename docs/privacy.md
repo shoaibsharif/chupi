@@ -21,7 +21,7 @@ Chupi skips locked screens, its own editors and Android input types marked as pa
 
 When processing ends, Chupi checks the current editor. Switching to a different field can change where your text lands. If no eligible cursor exists, the overlay offers **Copy text** for up to 30 seconds while unlocked. The destination app controls the text once it receives it.
 
-You can turn off **Chupi dictation** in Android Accessibility at any time. Standalone recording on **Home** still works with microphone access.
+You can turn off **Chupi floating button** in Android Accessibility at any time. Standalone recording on **Home** still works with microphone access.
 
 ## Microphone and history
 
@@ -47,7 +47,7 @@ A history entry records the models that produced the result. It is **not a netwo
 
 ## Local storage and API keys
 
-The [storage implementation](../app/src/main/java/dev/boli/Storage.kt) encrypts settings, API keys and history payloads with AES-GCM using an [Android Keystore key](https://developer.android.com/privacy-and-security/keystore). The Room database keeps row IDs and timestamps in the clear. Model files live in app storage. The app [excludes private data from Android backup and transfer](../app/src/main/res/xml/privacy.xml).
+The [storage implementation](../app/src/main/java/sh/shoaib/chupi/Storage.kt) encrypts settings, API keys and history payloads with AES-GCM using an [Android Keystore key](https://developer.android.com/privacy-and-security/keystore). The Room database keeps row IDs and timestamps in the clear. Model files live in app storage. The app [excludes private data from Android backup and transfer](../app/src/main/res/xml/privacy.xml).
 
 Chupi must decrypt a provider key to use it. A compromised phone or modified build can expose it. Use a separate key with limited privileges and spending where available. Remove it under **Models** to stop using it in Chupi. Revoke a leaked key with the provider.
 

@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import android.text.InputType
 import org.junit.Assert.*

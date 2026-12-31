@@ -66,7 +66,7 @@ Read [what leaves your phone](privacy.md#network-requests) first. In **Models �
 | Anthropic | — | `claude-haiku-4-5` |
 | ElevenLabs | `scribe_v2` | — |
 
-These are the model IDs requested by [the current app](../app/src/main/java/dev/boli/Cloud.kt). Availability depends on the provider and your account.
+These are the model IDs requested by [the current app](../app/src/main/java/sh/shoaib/chupi/Cloud.kt). Availability depends on the provider and your account.
 
 For local speech with optional cloud help, leave **Speech** on **TinyASR**, choose local cleanup, then select and confirm one **Cloud fallback** provider. To block provider calls, enable **Settings → Offline only** and select local models. Check custom mode overrides too.
 

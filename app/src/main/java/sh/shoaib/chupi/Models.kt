@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -29,7 +29,7 @@ val catalog = listOf(
 )
 
 object NativeSpeech {
-    init { System.loadLibrary("boli") }
+    init { System.loadLibrary("chupi") }
     external fun decode(directory: String, custom: String, language: String, last: String,
                         dictionary: ByteArray, audio: ShortArray): ByteArray?
 }

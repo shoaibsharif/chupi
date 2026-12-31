@@ -65,7 +65,7 @@ These tests do not need a cloud API key. Synthetic audio checks recognition and 
 Release signing is separate from CI. Keep the signing key, password and signing history outside the repository. Back them up securely. Future updates depend on the signing identity.
 
 1. Set `CHUPI_KEYSTORE` to the path of your private keystore. The default key alias is `chupi`. Set `CHUPI_ALIAS` to override it.
-2. For an existing rotated key, set `CHUPI_LINEAGE` to the corresponding Android signing history. Leave it unset for an independent first release.
+2. Leave `CHUPI_LINEAGE` unset for `sh.shoaib.chupi`. The original package used a separate signing history. Only set this variable for a package with an existing key rotation.
 3. Build the unsigned APK and run [the signing script](../scripts/sign-release.sh). Enter the keystore password at the prompt.
 
 ```sh
@@ -74,7 +74,7 @@ Release signing is separate from CI. Keep the signing key, password and signing 
 (cd dist/release && shasum -a 256 -c Chupi-arm64.apk.sha256)
 ```
 
-The script runs [apksigner](https://developer.android.com/tools/apksigner), prints the certificate fingerprint and checks 16 KB ZIP alignment. For an official release, compare the signing certificate to the [published fingerprint](install.md#verify-the-download). Check the Android version code, install the signed APK on a clean device and test an update over the prior version. Attach **only** `Chupi-arm64.apk` and `Chupi-arm64.apk.sha256` from `dist/release` to the GitHub release. Keep these asset names stable for the README links.
+The script runs [apksigner](https://developer.android.com/tools/apksigner), prints the certificate fingerprint and checks 16 KB ZIP alignment. For an official release, compare the signing certificate to the [published fingerprint](install.md#verify-the-download). Check the Android version code, install the signed APK on a clean device and test an update over the prior version with the same application ID. Attach **only** `Chupi-arm64.apk` and `Chupi-arm64.apk.sha256` from `dist/release` to the GitHub release. Keep these asset names stable for the README links.
 
 ## Common build problems
 

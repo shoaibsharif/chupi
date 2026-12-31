@@ -4,6 +4,8 @@
 
 Chupi supports **ARM64 Android phones running Android 13 or newer**. The APK is about 100 MB. Leave extra space for the bundled speech models and any writing models you download.
 
+If you already use 0.1.1 or 0.1.2, [read how to switch](#update-an-existing-install) first.
+
 ## Download and install
 
 1. Open [GitHub Releases](https://github.com/shoaibsharif/chupi/releases/latest) on your phone. Under **Assets**, choose [Chupi-arm64.apk](https://github.com/shoaibsharif/chupi/releases/latest/download/Chupi-arm64.apk). GitHub’s source archives contain code.
@@ -14,11 +16,11 @@ Chupi supports **ARM64 Android phones running Android 13 or newer**. The APK is 
 ## Enable the floating button
 
 1. In Chupi, tap **Floating button**. Read the disclosure, then tap **Open settings**.
-2. Find **Chupi dictation** in Android Accessibility. On some phones it appears under **Downloaded apps** or **Installed apps**. Turn on the service. The separate shortcut is optional.
+2. Find **Chupi floating button** in Android Accessibility. On some phones it appears under **Downloaded apps** or **Installed apps**. Turn on the service. The separate shortcut is optional.
 3. Return to Chupi. On **Home**, check that **Floating button** says **Ready in other apps**.
 4. In another app, tap a message draft or a search field, such as **Search contacts**. Look for a small black tab with a white waveform on the right edge. Tap the tab to open the recording bar. Your usual keyboard stays active.
 
-If you see **App was denied access**, review [Android’s restricted settings guidance](https://support.google.com/android/answer/12623953?hl=en) and [how Chupi uses the permission](privacy.md#accessibility). Only for a build you trust, open **Settings → Apps → Chupi → ⋮ → Allow restricted settings** and confirm. Return to Accessibility to turn on **Chupi dictation**. You can keep using **Home** without Accessibility.
+If you see **App was denied access**, review [Android’s restricted settings guidance](https://support.google.com/android/answer/12623953?hl=en) and [how Chupi uses the permission](privacy.md#accessibility). Only for a build you trust, open **Settings → Apps → Chupi → ⋮ → Allow restricted settings** and confirm. Return to Accessibility to turn on **Chupi floating button**. You can keep using **Home** without Accessibility.
 
 | Gesture | Result |
 | --- | --- |
@@ -30,13 +32,20 @@ If you see **App was denied access**, review [Android’s restricted settings gu
 | Tap the lines during cleanup | Skip cleanup and use the transcript. |
 | Tap **Copy text** | Copy the result when Chupi cannot find an eligible cursor. |
 
-Chupi never presses Send. It targets the **current** cursor at completion, even after an app switch. Keep the intended field focused. Disable **Chupi dictation** in Android Accessibility to remove the overlay.
+Chupi never presses Send. It targets the **current** cursor at completion, even after an app switch. Keep the intended field focused. Disable **Chupi floating button** in Android Accessibility to remove the overlay.
 
 ## Update an existing install
 
-Download the new APK and install it over the current app. Keep the old installation in place so Android can preserve its data. Chupi uses the original package ID `dev.boli.android` for upgrade compatibility.
+**From 0.1.3 onward**, install the next signed APK over the existing app. Check the bottom of Chupi’s **Settings** for the version and package ID, `sh.shoaib.chupi`. If Android rejects an update, check the version and signing certificate before considering a reinstall.
 
-The first public build includes signing history for the original personal builds. A copy you compiled with a different key may conflict. If Android rejects an update, check the signing certificate and version before continuing. Uninstalling erases private app data. Save any text you need first.
+**Moving from 0.1.1 or 0.1.2** requires a one-time setup. Android treats the [new application ID](https://developer.android.com/build/configure-app-module#set-application-id) as a separate app. The old copy (`dev.boli.android`) can stay installed while you switch.
+
+1. In Android Accessibility, turn off the old **Chupi dictation** service so only one waveform appears.
+2. Install the latest APK and tap **Open** when installation finishes. Allow the microphone, then enable **Chupi floating button** in Accessibility.
+3. Set your preferences again. History, API keys and downloaded models stay in the old app. Re-enter any keys and download or import optional models in the new app.
+4. Test the new button and save any text you need from the old app before removing it. Uninstalling the old copy erases its data.
+
+If you need the floating button fix while keeping the original installation and its data, [0.1.2](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.2) can update 0.1.1 in place.
 
 ## Verify the download
 
@@ -75,7 +84,7 @@ The current release certificate’s SHA-256 fingerprint is `fe061f0418351348074c
 
 | Symptom | What to try |
 | --- | --- |
-| No floating button | Version 0.1.1 crashes when the service starts. [Update in place](#update-an-existing-install). If **Ready in other apps** is missing on Home, switch **Chupi dictation** off and back on in Accessibility. Try a normal text field outside Chupi. Password fields are excluded. |
+| No floating button | Version 0.1.1 crashes when the service starts. [Choose an update](#update-an-existing-install). If **Ready in other apps** is missing on Home, switch **Chupi floating button** off and back on in Accessibility. Try a normal text field outside Chupi. Password fields are excluded. |
 | The button says **Inserted** but the field is empty | Some editors reject the Android text command silently. Recover the result from **History** if saving is enabled, or dictate on **Home** and copy. |
 | The microphone stays silent | Allow microphone access in Android settings and check the phone’s microphone privacy toggle. Test on **Home** first. |
 | A short phrase uses the wrong language | Choose **Models → Spoken language → Bangla** or **English**. Try a longer sentence. |

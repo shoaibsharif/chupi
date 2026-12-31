@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -79,6 +79,7 @@ fun SettingsPage(back: () -> Unit) {
         }
         Muted("Chupi keeps recordings in memory while transcribing. Saved messages and keys are encrypted on this device.")
         Item("Open source licenses","Chupi and included components") { editor = "licenses" }
+        Muted("Chupi ${BuildConfig.VERSION_NAME} · ${BuildConfig.APPLICATION_ID}")
         Spacer(Modifier.height(18.dp))
     }
     when (editor) {

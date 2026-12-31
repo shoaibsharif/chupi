@@ -5,14 +5,14 @@ plugins {
 }
 
 android {
-    namespace = "dev.boli"
+    namespace = "sh.shoaib.chupi"
     compileSdk = 36
     defaultConfig {
-        applicationId = "dev.boli.android"
+        applicationId = "sh.shoaib.chupi"
         minSdk = 33
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.2"
+        versionCode = 5
+        versionName = "0.1.3"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -20,7 +20,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true
@@ -55,7 +58,7 @@ dependencies {
 
 val checkOfflineFiles by tasks.registering {
     val bundle = listOf("bn.tzf.gz","en-ru-uk.tzf.gz","tinylid.bin.gz","silero_vad.onnx.gz")
-    val inputs = bundle.map { file("src/main/assets/models/$it") } + file("src/main/jniLibs/arm64-v8a/libboli.so")
+    val inputs = bundle.map { file("src/main/assets/models/$it") } + file("src/main/jniLibs/arm64-v8a/libchupi.so")
     doLast { check(inputs.all { it.isFile }) { "Run scripts/prepare.sh to build TinyASR and fetch its models." } }
 }
 tasks.named("preBuild").configure { dependsOn(checkOfflineFiles) }

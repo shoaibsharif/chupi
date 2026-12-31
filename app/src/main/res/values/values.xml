@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Chupi</string>
-    <string name="dictation_service">Chupi dictation</string>
+    <string name="dictation_service">Chupi floating button</string>
     <string name="listening">Chupi is listening</string>
     <style name="Chupi" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#FBFCFA</item>

@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import android.annotation.SuppressLint
 import android.content.Context

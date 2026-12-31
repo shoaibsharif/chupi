@@ -28,7 +28,7 @@ fi
 )
 compiler=("$ndk"/toolchains/llvm/prebuilt/*/bin/aarch64-linux-android33-clang++)
 "${compiler[0]}" -shared -fPIC -O3 -std=c++17 -I"$repo/include" app/src/main/cpp/native.cpp \
-    "$repo/target/$target/release/libtinyasr.a" -o "$out/libboli.so" \
+    "$repo/target/$target/release/libtinyasr.a" -o "$out/libchupi.so" \
     -static-libstdc++ -ldl -lm -llog -landroid -Wl,-z,max-page-size=16384 \
     -Wl,--strip-all -Wl,--no-undefined -Wl,--exclude-libs,ALL
 while read -r digest name; do

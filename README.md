@@ -10,11 +10,13 @@ Android 13 or newer · ARM64 · English interface · Apache 2.0
 
 *Design preview of the floating controls. Your chat app and keyboard keep their own appearance.*
 
+**Already have 0.1.1 or 0.1.2?** Chupi now uses the Android ID `sh.shoaib.chupi` and installs separately. [Read how to switch](docs/install.md#update-an-existing-install) before removing the older app.
+
 ## Try it in a minute
 
 1. [Install the APK](docs/install.md). Open Chupi, allow the microphone and choose **Try dictation**. You can skip the model download.
 2. On **Home**, tap the large waveform and say “কাল বিকেলে দেখা হবে” or “See you tomorrow afternoon.” Tap the square to stop. Your transcript appears with a **Copy** button.
-3. To dictate directly into another app, tap **Floating button** and enable **Chupi dictation** in Android Accessibility. Open a draft message and tap the waveform at the right edge.
+3. To dictate directly into another app, tap **Floating button** and enable **Chupi floating button** in Android Accessibility. Open a draft message and tap the waveform at the right edge.
 
 > [!IMPORTANT]
 > Chupi uses the field that has focus **when processing finishes**. If you switch apps while it works, the text can land in the new app. Check the destination before sharing anything sensitive.

@@ -36,7 +36,7 @@ jbyteArray result(JNIEnv* env, const std::string& bytes) {
 }
 
 // One decoder per process. The capture thread never touches the model.
-extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_boli_NativeSpeech_decode(
+extern "C" JNIEXPORT jbyteArray JNICALL Java_sh_shoaib_chupi_NativeSpeech_decode(
     JNIEnv* env, jobject, jstring directory, jstring custom, jstring requested,
     jstring previous, jbyteArray dictionary, jshortArray input) {
     std::lock_guard<std::mutex> lock(guard);

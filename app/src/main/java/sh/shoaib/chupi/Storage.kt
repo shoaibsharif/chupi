@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import android.app.Application
 import android.content.Context
@@ -17,8 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 class Vault {
     private val secret by lazy {
-        // Keep the original alias so existing encrypted settings and history remain readable.
-        val name = "boli_private_v1"
+        val name = "chupi_private_v1"
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         store.getKey(name, null) as? SecretKey ?: KeyGenerator.getInstance("AES", "AndroidKeyStore").run {
             init(KeyGenParameterSpec.Builder(name, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)

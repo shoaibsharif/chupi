@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import org.json.JSONArray
 import org.json.JSONObject

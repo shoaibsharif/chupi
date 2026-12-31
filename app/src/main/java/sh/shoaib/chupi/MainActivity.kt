@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import android.Manifest
 import android.content.Intent
@@ -230,7 +230,7 @@ fun Access() {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.disclosure))
                 if (!active) {
-                    Text("To use this optional feature, turn on Chupi dictation in Accessibility.")
+                    Text("To use this optional feature, turn on ${stringResource(R.string.dictation_service)} in Accessibility.")
                     Text("If Android blocks access, only proceed if you trust this APK. Go to Settings → Apps → Chupi → ⋮ → Allow restricted settings, then return to Accessibility.")
                 }
                 Text("Tap a message field in another app. Look for the waveform on the right edge and tap it to open the recording bar.")

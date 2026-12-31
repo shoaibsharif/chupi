@@ -1,4 +1,4 @@
-package dev.boli
+package sh.shoaib.chupi
 
 import android.app.AppComponentFactory
 import android.content.Intent

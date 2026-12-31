@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.3](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.3)
+
+- Changed the Android application ID and Kotlin namespace to `sh.shoaib.chupi`. Android installs this version separately from 0.1.1 and 0.1.2. [Follow the one-time setup](docs/install.md#update-an-existing-install).
+- Renamed the Accessibility entry to **Chupi floating button** so both installations are easy to distinguish.
+- Added the version and package ID to Settings. This build includes the floating button fix from 0.1.2.
+
 ## [0.1.2](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.2)
 
 - Fixed a crash that prevented the floating button from appearing after you enabled Chupi dictation.
