@@ -1,0 +1,6 @@
+source.*
+# The local reference canvas uses private screenshots and annotation tooling.
+/annotate.js
+/canvas.js
+/fonts/
+/index.html

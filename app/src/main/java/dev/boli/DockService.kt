@@ -1,0 +1,225 @@
+package dev.boli
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.InputMethod
+import android.app.KeyguardManager
+import android.content.*
+import android.graphics.PixelFormat
+import android.text.InputType
+import android.view.*
+import android.view.accessibility.AccessibilityEvent
+import android.view.inputmethod.EditorInfo
+import android.widget.Toast
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+fun eligible(type: Int): Boolean {
+    val variation = type and InputType.TYPE_MASK_VARIATION
+    return when (type and InputType.TYPE_MASK_CLASS) {
+        InputType.TYPE_CLASS_TEXT -> variation !in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
+        InputType.TYPE_CLASS_NUMBER -> variation != InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> true
+        else -> false
+    }
+}
+
+fun Context.copyText(text: String) {
+    val clip = ClipData.newPlainText(getString(R.string.app_name), text)
+    clip.description.extras = android.os.PersistableBundle().apply {
+        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+    }
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+}
+
+class DockService : AccessibilityService() {
+    private val scope = MainScope()
+    private val wm by lazy { getSystemService(WindowManager::class.java) }
+    private val session get() = chupi.session
+    private val dock by lazy { FloatingBar(this) }
+    private var editor: EditorInfo? = null
+    private var shown = false
+    private var screen = ""
+    private var modeIndex = 0
+    private var processed: Dictation? = null
+    private var reset: Job? = null
+    private var live = false
+    private var dragging: Float? = null
+    private val locked get() = getSystemService(KeyguardManager::class.java).isDeviceLocked
+    private val params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+        PixelFormat.TRANSLUCENT).apply {
+        gravity = Gravity.RIGHT or Gravity.TOP
+        title = getString(R.string.app_name)
+        setFitInsetsTypes(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+    }
+    private val lockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                if (session.status.value.overlay) session.cancel()
+                dismiss()
+            } else refresh()
+        }
+    }
+
+    override fun onCreateInputMethod() = object : InputMethod(this) {
+        override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+            super.onStartInput(attribute, restarting)
+            editor = attribute
+            refresh()
+        }
+        override fun onFinishInput() {
+            editor = null
+            refresh()
+            super.onFinishInput()
+        }
+    }
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        if (live) return
+        live = true
+        chupi.connected.value = true
+        registerReceiver(lockReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) },
+            RECEIVER_NOT_EXPORTED)
+        scope.launch {
+            combine(session.status, chupi.ready, chupi.prefs) { status, _, _ -> status }.collect { s ->
+                if (!s.overlay || !s.busy) {
+                    if (s.overlay && s.phase == Phase.Finished && s.result != null && processed !== s.result) {
+                        processed = s.result
+                        deliver(s.result)
+                    } else if (s.overlay && s.phase == Phase.Error) {
+                        Toast.makeText(this@DockService,s.error,Toast.LENGTH_LONG).show()
+                        session.cancel()
+                    } else refresh()
+                } else {
+                    val phase = when (s.phase) {
+                        Phase.Listening, Phase.Starting -> "listening"
+                        Phase.Cloud -> "cloud"
+                        Phase.Polishing -> "polishing"
+                        else -> "transcribing"
+                    }
+                    show(phase)
+                    dock.level(s.level)
+                }
+            }
+        }
+    }
+
+    private fun valid(info: EditorInfo?) = info != null && !locked && info.packageName != packageName &&
+        info.packageName != null && eligible(info.inputType)
+
+    private fun deliver(result: Dictation) {
+        val method = inputMethod
+        val current = method?.currentInputEditorInfo
+        val connection = method?.currentInputConnection
+        val inserted = if (valid(current) && method?.currentInputStarted == true && connection != null) {
+            runCatching { connection.commitText(result.text, 1, null) }.isSuccess
+        } else false
+        if (inserted) {
+            show("inserted")
+            after(850)
+        } else if (!locked) {
+            show("copy")
+            after(30_000)
+        } else session.cancel()
+    }
+
+    private fun after(ms: Long) {
+        reset?.cancel()
+        reset = scope.launch {
+            delay(ms)
+            if (session.status.value.overlay && !session.busy) session.cancel()
+            dismiss()
+            refresh()
+        }
+    }
+    private fun refresh() {
+        if (!live || !chupi.ready.value) return
+        if (locked) return dismiss()
+        val s = session.status.value
+        if (s.overlay && (s.busy || s.phase == Phase.Finished)) return
+        if (!s.busy && valid(editor)) {
+            if (screen != "mode") show("dock")
+        } else dismiss()
+    }
+
+    private fun dismiss() {
+        if (shown) wm.removeViewImmediate(dock)
+        shown = false
+        screen = ""
+        reset?.cancel()
+    }
+    private fun show(state: String, force: Boolean = false) {
+        if (!live || locked) return
+        if (screen == state && shown && !force) return
+        reset?.cancel()
+        screen = state
+        val modes = chupi.prefs.value.allModes
+        val mode = modes.getOrNull(modeIndex) ?: modes.first()
+        dock.drawState(state, mode.name, ::action, ::drag)
+        params.width = dock.barWidth
+        params.height = dock.dp(if (state == "dock") 92 else 68)
+        params.x = if (state == "dock") 0 else dock.dp(6)
+        position()
+        if (shown) wm.updateViewLayout(dock,params) else wm.addView(dock,params)
+        shown = true
+    }
+
+    private fun position() {
+        val metrics = wm.currentWindowMetrics
+        val insets = metrics.windowInsets.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.systemBars())
+        val height = metrics.bounds.height()
+        val maximum = (height - insets.bottom - insets.top - params.height - dock.dp(8)).coerceAtLeast(0)
+        params.y = (((dragging ?: chupi.prefs.value.dock) * height).toInt() - params.height / 2 - insets.top)
+            .coerceIn(0, maximum)
+    }
+    private fun drag(delta: Float, done: Boolean) {
+        val fraction = ((dragging ?: chupi.prefs.value.dock) + delta/wm.currentWindowMetrics.bounds.height())
+            .coerceIn(.10f,.78f)
+        dragging = fraction
+        position()
+        if (shown) wm.updateViewLayout(dock,params)
+        if (done) {
+            dragging = null
+            chupi.update { it.copy(dock = fraction) }
+        }
+    }
+    private fun action(key: String) {
+        val config = chupi.prefs.value
+        when (key) {
+            "start" -> if (valid(editor)) session.start(true)
+            "cancel" -> { session.cancel(); dismiss(); refresh() }
+            "stop" -> session.finish()
+            "raw" -> session.useRaw()
+            "copy" -> {
+                if (!locked) session.status.value.result?.let { copyText(it.text) }
+                session.cancel(); dismiss(); refresh()
+            }
+            "mode", "next", "previous" -> {
+                modeIndex = when (key) {
+                    "mode" -> config.allModes.indexOf(config.current)
+                    "next" -> modeIndex + 1
+                    else -> modeIndex - 1
+                }.mod(config.allModes.size)
+                show("mode",true)
+                after(12_000)
+            }
+            "confirm" -> {
+                config.allModes.getOrNull(modeIndex)?.let { mode -> chupi.update { it.copy(mode = mode.name) } }
+                show("dock")
+            }
+        }
+    }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onInterrupt() { if (session.status.value.overlay) session.cancel() }
+    override fun onDestroy() {
+        if (live) unregisterReceiver(lockReceiver)
+        live = false
+        chupi.connected.value = false
+        onInterrupt()
+        dismiss()
+        scope.cancel()
+        super.onDestroy()
+    }
+}

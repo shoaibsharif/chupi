@@ -1,0 +1,2 @@
+-keep class dev.boli.NativeSpeech { *; }
+-keep class com.google.ai.edge.litertlm.** { *; }

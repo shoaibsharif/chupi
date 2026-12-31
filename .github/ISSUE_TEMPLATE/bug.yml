@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a reproducible problem with Chupi
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use fictional examples. Leave out real recordings, messages, keys, and raw logs.
+        [Report security issues privately](https://github.com/shoaibsharif/chupi/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: App version, phone and Android version
+      placeholder: Chupi 0.1.1, Android 16 emulator
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did this happen?
+      options:
+        - Floating button
+        - Home
+        - History
+        - Modes or models
+        - Settings or installation
+        - Build from source
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the keyboard, mode, spoken language setting, model names and offline setting if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results
+      description: For transcription issues, use a made-up example that reproduces the problem.
+    validations:
+      required: true

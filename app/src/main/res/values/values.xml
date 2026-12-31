@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Chupi</string>
+    <string name="dictation_service">Chupi dictation</string>
+    <string name="listening">Chupi is listening</string>
+    <style name="Chupi" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FBFCFA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">#00694E</item>
+    </style>
+    <style name="MicGate" parent="android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowNoDisplay">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+    <string name="disclosure">Chupi detects when a text field has focus and shows a floating dictation button. Tapping it records speech. Chupi inserts the result at the current cursor, even if you switch apps. It skips password fields. You can turn this off at any time.</string>
+</resources>
