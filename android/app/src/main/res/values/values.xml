@@ -1,4 +1,5 @@
 <resources>
+    <color name="launcher_background">#00694E</color>
     <string name="app_name">Chupi</string>
     <string name="dictation_service">Chupi floating button</string>
     <string name="listening">Chupi is listening</string>
