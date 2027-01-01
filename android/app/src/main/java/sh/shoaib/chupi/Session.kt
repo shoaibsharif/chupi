@@ -158,27 +158,20 @@ class Session(private val app: Chupi) {
     private suspend fun complete(cfg: Config, transcript: Transcript, seconds: Int, speech: String) {
         val raw = transcript.text
         val prompt = cfg.instructionsForCleanup()
+        val cleanup = CleanupText(cfg, raw)
         var used = RAW
         var reason = ""
         var output: String? = null
-        var changedContent = false
-        fun checked(proposal: String?): String? {
-            if (proposal != null && cfg.mode == "Natural" && !faithfulTranscript(raw,proposal)) {
-                changedContent = true
-                return null
-            }
-            return proposal
-        }
         val local = cfg.cleaner in cfg.localText
         if (local && app.models.available(cfg.cleaner)) {
             status.update { it.copy(phase = Phase.Polishing) }
-            output = checked(attempt(cleanupBudget(seconds)) { app.models.polish(cfg.cleaner,prompt,raw) })
+            output = cleanup.checked(attempt(cleanupBudget(seconds)) { app.models.polish(cfg.cleaner,prompt,raw) })
             if (output != null) used = cfg.cleaner
         }
         val remote = if (local) cfg.cloudBackup else cfg.cleaner.takeIf { it in textCloud && cfg.allowed(it) }
         if (output == null && remote != null && !skip.isCompleted && app.prefs.value.allowed(remote)) {
             status.update { it.copy(phase = Phase.Cloud) }
-            output = checked(attempt(60_000L + seconds * 100L) {
+            output = cleanup.checked(attempt(60_000L + seconds * 100L) {
                 val result = mutableListOf<String>()
                 for (part in chunks(raw,3500)) {
                     if (local) check(textCloud[app.prefs.value.cloudBackup.orEmpty()] == textCloud[remote])
@@ -191,12 +184,13 @@ class Session(private val app: Chupi) {
         currentCoroutineContext().ensureActive()
         if (used == RAW && cfg.cleaner != RAW) reason = when {
             skip.isCompleted -> "Cleanup skipped"
-            changedContent -> "Kept the transcript because cleanup changed the wording"
+            cleanup.changedContent -> "Kept the transcript because cleanup changed the wording"
             local && !app.models.available(cfg.cleaner) && remote == null -> "Download a text model for cleanup"
             remote != null -> "Cleanup unavailable. Check your key, model access and connection."
             else -> "Cleanup unavailable"
         }
-        val result = Dictation(raw, output ?: raw, cfg.mode, seconds, speechCloud[speech]?.id ?: speech,
+        val text = output ?: if (skip.isCompleted) raw else cleanup.transcript
+        val result = Dictation(raw, text, cfg.mode, seconds, speechCloud[speech]?.id ?: speech,
             textCloud[used]?.id ?: used, transcript.language, reason)
         app.save(result)
         status.update { it.copy(phase = Phase.Finished, result = result) }

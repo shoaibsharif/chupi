@@ -37,15 +37,23 @@ Choose a mode on **Home**, in **Modes**, or by holding the [floating button](ins
 
 For example, “কাল দেখা হবে” could become “Kal dekha hobe” in Banglish or “See you tomorrow” in English. These examples illustrate the requested style. A writing model is required for transformations.
 
-Natural checks the proposed text against the transcript. It can accept changes to punctuation and case, removal of a repeated word and removal of certain fillers. It rejects changes to other words or numeric tokens. This check cannot correct a misheard word in the original transcript. Other modes can change content more freely.
+Natural checks the proposed text against the transcript after applying your [personal dictionary](#personal-dictionary) to both. It can accept changes to punctuation and case, removal of a repeated word and removal of certain fillers. It rejects changes to other words or numeric tokens. Other modes can change content more freely.
 
 ## Customize a mode
 
 In **Modes**, select **New mode** or duplicate an existing mode. Give it a name and instructions such as “Turn this into a short shopping list. Keep every quantity and unit.” Choose **Default** to inherit a model or select a specific speech or cleanup model. Tap **Save and use**.
 
-Use **Settings → Custom instructions** for preferences shared by every cleanup mode. Put names or special spellings in **Settings → Personal dictionary**, one per line. TinyASR uses the dictionary as a hint. It cannot guarantee a particular spelling.
+Use **Settings → Custom instructions** for preferences shared by every cleanup mode.
 
 To try another style without recording again, open **History → Reprocess** and choose a mode. Chupi reuses the stored transcript. Changing the speech model at this point cannot recover audio.
+
+## Personal dictionary
+
+In **Settings → Personal dictionary**, enter one preferred spelling per line. TinyASR uses these entries as recognition hints. With cleanup enabled, Chupi also applies spellings on your phone after any speech model, including Whisper 1. For example, saving **শোয়াইব** changes **সোয়াইব** to **শোয়াইব** even if the cleanup model repeats the original spelling.
+
+Chupi matches whole, single-word entries. It restores capitalization and treats শ, ষ and স as possible alternatives in words with at least three Bangla letters. The rest of the word must match. If several saved spellings match, Chupi leaves the word alone.
+
+The spelling check still runs if cleanup fails. **Verbatim**, **No cleanup** and **Skip cleanup** return the speech transcript unchanged. You can review the original in **History → View transcript** when the result differs.
 
 ## Import a local model
 

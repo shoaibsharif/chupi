@@ -41,6 +41,8 @@ You can turn off **Chupi floating button** in Android Accessibility at any time.
 
 Requests to a provider include your API key for that provider. The receiving service can also see connection metadata. Its own terms, retention rules and fees apply.
 
+The personal dictionary stays on your phone. Chupi applies spelling corrections locally and never adds the list to provider requests. A name that appears in the speech transcript can still reach a cloud cleanup provider.
+
 Long recordings can send audio segments before you press Stop. Cancel discards the current session locally. It cannot undo requests already made. With local speech and cloud cleanup, audio stays on the phone. Reprocessing history can also send text if your new mode uses a cloud model.
 
 A history entry records the models that produced the result. It is **not a network log**. A failed or rejected cloud attempt can still have reached a provider.

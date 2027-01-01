@@ -68,6 +68,50 @@ class RulesTest {
         assertEquals(-42,bytes.getShort(44).toInt())
     }
 
+    @Test fun personalDictionaryRestoresBanglaName() {
+        val cfg = Config.decode(Config(dictionary = "শোয়াইব").encode())
+        val cleanup = CleanupText(cfg, "সোয়াইব")
+        assertEquals("শোয়াইব।", cleanup.checked("সোয়াইব।"))
+        assertEquals("শোয়াইব।", cleanup.checked("শোয়াইব।"))
+        assertEquals("শোয়াইব।", CleanupText(cfg, "শোয়াইব").checked("সোয়াইব।"))
+        assertEquals("শোয়াইব", cleanup.transcript)
+    }
+
+    @Test fun personalDictionaryMatchesWholeWordsAndKeepsSavedUnicode() {
+        val cfg = Config(dictionary = "  শোয়াইব \r\n\nশো\u09AF\u09BCাইব\nChupi")
+        val cleanup = CleanupText(cfg, "সো\u09AF\u09BCাইব chupi সোয়াইবের সোয়াইব")
+        assertEquals("“শোয়াইব,” Chupi সোয়াইবের শোয়াইব!", cleanup.checked("“সোয়াইব,” chupi সোয়াইবের সোয়াইব!"))
+        val bangla = cfg.copy(mode = "Bangla")
+        assertEquals("আমি শোয়াইব।", CleanupText(bangla, "I am Shoaib").checked("আমি সোয়াইব।"))
+    }
+
+    @Test fun personalDictionaryPreservesNaturalGuardAndRawModes() {
+        val cfg = Config(dictionary = "শোয়াইব\nমিতা")
+        val raw = "সোয়াইব আজ ৫ টায়"
+        val cleanup = CleanupText(cfg, raw)
+        assertNull(cleanup.checked("মিতা আজ ৫ টায়।"))
+        assertNull(cleanup.checked("শোয়াইব আজ ৬ টায়।"))
+        assertNull(cleanup.checked("শোয়াইব ৫ টায়।"))
+        assertTrue(cleanup.changedContent)
+        assertEquals("শোয়াইব আজ ৫ টায়", cleanup.transcript)
+        assertEquals(raw, CleanupText(cfg.copy(mode = "Verbatim"), raw).transcript)
+        assertEquals(raw, CleanupText(cfg.copy(text = RAW), raw).transcript)
+    }
+
+    @Test fun personalDictionarySkipsMissingAndAmbiguousMatches() {
+        for (dictionary in listOf("", "মিতা", "শোয়াইব\nসোয়াইব")) {
+            val cleanup = CleanupText(Config(dictionary = dictionary), "সোয়াইব")
+            assertEquals("সোয়াইব।", cleanup.checked("সোয়াইব।"))
+            assertNull(cleanup.checked("শোয়াইব।"))
+        }
+    }
+
+    @Test fun personalDictionaryLeavesShortBanglaWordsAlone() {
+        val cfg = Config(dictionary = "আশা\nসোনা\nবিষ")
+        val raw = "বিশ মিনিটে আসা আর শোনা"
+        assertEquals(raw, CleanupText(cfg, raw).transcript)
+    }
+
     @Test fun naturalPreservesMeaningfulWords() {
         val raw = "আমি আজ বিকেলে বাজারে যাব তুমি কি আমার সঙ্গে যাবে কাল আমরা সবাই মিলে ঢাকা যাবো।"
         assertFalse(faithfulTranscript(raw,"আমি আজ বাজারে যাব কাল আমার সঙ্গে যাবে কাল আমরা ঢাকা যাবো।"))

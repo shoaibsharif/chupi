@@ -2,6 +2,7 @@ package sh.shoaib.chupi
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.Normalizer
 
 const val TINY = "TinyASR"
 const val SMALL = "Qwen3 0.6B"
@@ -133,14 +134,52 @@ fun chunks(text: String, limit: Int = 1000): List<String> = buildList {
     if (rest.isNotEmpty()) add(rest)
 }
 
+private val wordPattern = Regex("[\\p{L}\\p{M}\\p{N}]+")
+private fun normalized(text: String) = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFC)
+
+// Keep the original transcript for history and provider requests. Apply the same
+// preferences to both sides of Natural's check, even if the model fixed the name.
+internal class CleanupText(cfg: Config, raw: String) {
+    private val natural = cfg.current.name == "Natural"
+    private fun spellingKey(word: String): String {
+        val key = normalized(word)
+        // Short words such as বিশ (twenty) and বিষ (poison) are too easy to confuse.
+        if (key.count { it in '\u0980'..'\u09FF' && it.isLetter() } < 3) return key
+        return key.replace('স', 'শ').replace('ষ', 'শ')
+    }
+
+    // Only replace complete words with a single unambiguous saved spelling.
+    private val spellings = cfg.dictionary.lineSequence().map { it.trim() }
+        .filter { wordPattern.matches(it) }
+        .distinctBy { Normalizer.normalize(it, Normalizer.Form.NFC) }
+        .groupBy(::spellingKey).mapValues { it.value.singleOrNull() }
+
+    private fun applySpellings(text: String): String {
+        if (spellings.isEmpty()) return text
+        return wordPattern.replace(text) { spellings[spellingKey(it.value)] ?: it.value }
+    }
+
+    val transcript = if (cfg.cleaner == RAW) raw else applySpellings(raw)
+    var changedContent = false
+        private set
+
+    fun checked(proposal: String?): String? {
+        if (proposal == null) return null
+        val text = applySpellings(proposal)
+        if (natural && !faithfulTranscript(transcript, text)) {
+            changedContent = true
+            return null
+        }
+        return text
+    }
+}
+
 // Preserve content across punctuation, capitalization and Bengali combining marks.
 // A repeated word and a standalone hesitation can be removed, never added.
-private val wordPattern = Regex("[\\p{L}\\p{M}\\p{N}]+")
 private val fillers = setOf("um","uh","umm","uhh","erm","উম","উমম")
 private val numericPattern = Regex("\\p{N}+(?:[.,:/-]\\p{N}+)*")
 fun faithfulTranscript(raw: String, proposal: String): Boolean {
     if (proposal.isBlank()) return false
-    fun normalized(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFC)
     fun numbers(s: String) = numericPattern.findAll(s).map { it.value }.toList()
     if (numbers(raw) != numbers(proposal)) return false
     val input = wordPattern.findAll(normalized(raw)).map { it.value }.toList()

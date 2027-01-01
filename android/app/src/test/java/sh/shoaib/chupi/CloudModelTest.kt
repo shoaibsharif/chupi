@@ -12,15 +12,17 @@ class CloudModelTest {
     private val keys = mapOf(OPEN to "open-placeholder", ELEVEN to "scribe-placeholder", CLAUDE to "claude-placeholder")
     private var live = Config(keys = keys)
     private val requests = mutableListOf<Request>()
+    private var speechText = "Ready"
+    private var cleanupText = "Done."
 
     // Stop requests before the network so tests need neither credentials nor a provider account.
     private val client = OkHttpClient.Builder().addInterceptor { chain ->
         val request = chain.request()
         requests += request
         val body = when (request.url.encodedPath) {
-            "/v1/responses" -> """{"status":"completed","output":[{"content":[{"type":"output_text","text":"Done."}]}]}"""
+            "/v1/responses" -> """{"status":"completed","output":[{"content":[{"type":"output_text","text":"$cleanupText"}]}]}"""
             "/v1/messages" -> """{"stop_reason":"end_turn","content":[{"type":"text","text":"Done."}]}"""
-            "/v1/audio/transcriptions" -> """{"text":"Ready","languages":[{"code":"bn"}]}"""
+            "/v1/audio/transcriptions" -> """{"text":"$speechText","languages":[{"code":"bn"}]}"""
             else -> """{"text":"Ready","language_code":"bn"}"""
         }
         Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
@@ -28,6 +30,22 @@ class CloudModelTest {
     }.build()
     private val api = Providers(client) { live }
     private fun RequestBody.content() = Buffer().also { writeTo(it) }.readUtf8()
+
+    @Test fun whisperAndLunaUseDictionaryOnDevice() = runBlocking {
+        live = live.copy(speech = "whisper-1", text = "gpt-6-luna", dictionary = "শোয়াইব\nPrivateTerm")
+        speechText = "আমি সোয়াইব"
+        cleanupText = "আমি সোয়াইব।"
+        val raw = api.speech(live, shortArrayOf(1, 2)).text
+        val proposal = api.cleanup(live.cleaner, live.instructionsForCleanup(), raw)
+        assertEquals("আমি শোয়াইব।", CleanupText(live, raw).checked(proposal))
+        assertEquals("আমি সোয়াইব", raw)
+        assertEquals(raw, JSONObject(requests.last().body!!.content()).getString("input"))
+        for (request in requests) {
+            val payload = request.body!!.content()
+            assertFalse(payload.contains("শোয়াইব"))
+            assertFalse(payload.contains("PrivateTerm"))
+        }
+    }
 
     @Test fun oldDefaultsSurviveUpdates() {
         val cfg = Config.decode("""{"speech":"ElevenLabs","text":"OpenAI","fallback":"Anthropic",
