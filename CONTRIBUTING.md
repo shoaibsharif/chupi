@@ -22,7 +22,7 @@ python3 scripts/check-docs.py
 (cd android && ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease)
 ```
 
-CI runs these checks on Linux with read-only repository access. The release variant is unsigned in CI. Device tests are separate. See [run tests](docs/build.md#run-tests) for the optional speech and local cleanup checks.
+Pull requests and pushes to `main` run these checks on Linux and produce an unsigned APK. Only a [version tag](docs/build.md#publish-an-android-release) starts the signing and publishing job. Device tests are separate. See [run tests](docs/build.md#run-tests) for the optional speech and local cleanup checks.
 
 ## Device checks
 

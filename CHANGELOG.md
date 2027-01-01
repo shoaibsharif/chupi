@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.6)
+
+- Fixed the square icon and white rim in Android Accessibility settings. The centered waveform now follows the phone’s icon shape.
+- Added a monochrome waveform for themed home screen icons.
+
+Install this APK over Chupi 0.1.3 or later to keep your settings, API keys and history.
+
 ## [0.1.5](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.5)
 
 - Drag the floating waveform anywhere on the screen; it detaches into a floating circle and snaps smoothly to the left or right edge when released.

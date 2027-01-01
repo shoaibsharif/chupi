@@ -60,9 +60,32 @@ The core tests cover the Keystore and bundled speech models. Speech fixture test
 
 These tests do not need a cloud API key. Synthetic audio checks recognition and language choice on known phrases. It cannot predict accuracy for a particular speaker. See the [device checklist](../CONTRIBUTING.md#device-checks) for manual checks.
 
-## Sign a release
+## Publish an Android release
 
-Release signing is separate from CI. Keep the signing key, password and signing history outside the repository. Back them up securely. Future updates depend on the signing identity.
+The [Android workflow](../.github/workflows/android.yml) tests and builds an unsigned APK on pull requests, pushes to `main`, and manual runs. Only pushing a stable version tag publishes a release.
+
+1. Increment `versionCode` and set `versionName` in [the app build file](../android/app/build.gradle.kts). Use a version such as `0.1.6`.
+2. Add the matching section to the [changelog](../CHANGELOG.md). GitHub uses its contents as the release notes. Use absolute links so they work on the release page.
+3. Land the changes on `main` and verify the build. Check the app on a clean device and test an update over the previous signed version.
+4. Tag the verified commit with `v` followed by the exact version name. Push only that tag. For example, run these commands with the next unused version at the verified commit.
+
+```sh
+version=0.1.6
+git tag -a "v$version" -m "Chupi $version"
+git push origin "refs/tags/v$version"
+```
+
+The signing job checks the APK identity and signing certificate, then publishes `Chupi-arm64.apk` and `Chupi-arm64.apk.sha256` to [GitHub Releases](https://github.com/shoaibsharif/chupi/releases). The download links depend on those filenames. [Verify both downloads](install.md#verify-the-download) after publication. Use a new version for changes to a published release.
+
+### Configure signing
+
+Under **Settings → Environments**, restrict `android-release` to tags matching `v*.*.*`. Anyone who can push these tags could change the workflow that reads the signing secrets. Before granting write access, [restrict creation, updates and deletion of release tags](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) to trusted maintainers.
+
+Store both secrets in the `android-release` environment. `CHUPI_KEYSTORE_BASE64` holds the base64-encoded release keystore with alias `chupi`. `CHUPI_KEYSTORE_PASSWORD` holds its password. Keep an independent backup of the original signing key and password. Android updates depend on this signing identity.
+
+## Sign a release locally
+
+Use these steps to test an upgrade before tagging. Local signing leaves GitHub Releases unchanged.
 
 1. Set `CHUPI_KEYSTORE` to the path of your private keystore. The default key alias is `chupi`. Set `CHUPI_ALIAS` to override it.
 2. Leave `CHUPI_LINEAGE` unset for `sh.shoaib.chupi`. The original package used a separate signing history. Only set this variable for a package with an existing key rotation.
@@ -74,7 +97,7 @@ Release signing is separate from CI. Keep the signing key, password and signing 
 (cd dist/release && shasum -a 256 -c Chupi-arm64.apk.sha256)
 ```
 
-The script runs [apksigner](https://developer.android.com/tools/apksigner), prints the certificate fingerprint and checks 16 KB ZIP alignment. For an official release, compare the signing certificate to the [published fingerprint](install.md#verify-the-download). Check the Android version code, install the signed APK on a clean device and test an update over the prior version with the same application ID. Attach **only** `Chupi-arm64.apk` and `Chupi-arm64.apk.sha256` from `dist/release` to the GitHub release. Keep these asset names stable for the README links.
+The script runs [apksigner](https://developer.android.com/tools/apksigner), prints the certificate fingerprint and checks 16 KB ZIP alignment. Compare the signing certificate to the [published fingerprint](install.md#verify-the-download).
 
 ## Common build problems
 

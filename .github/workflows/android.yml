@@ -3,6 +3,7 @@ name: Android
 on:
   push:
     branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -15,10 +16,25 @@ jobs:
     name: Build, unit tests and lint
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      apk-id: ${{ steps.apk.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
+      - name: Require a stable release tag on main
+        id: tag
+        if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected a stable vX.Y.Z tag without leading zeros"
+            exit 1
+          fi
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main || {
+            echo "::error::The tagged commit must be in main"
+            exit 1
+          }
       - name: Check documentation and shell scripts
         run: |
           python3 scripts/check-docs.py
@@ -37,3 +53,114 @@ jobs:
       - name: Test, lint and assemble unsigned APK
         working-directory: android
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+      - name: Upload unsigned release APK
+        id: apk
+        if: steps.tag.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-apk-${{ github.run_attempt }}
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Sign and publish Android release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted && needs.build.outputs.apk-id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: android-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Refuse to replace an existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$releases"; then
+            echo "::error::A release already exists for $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - name: Extract release notes from the changelog
+        shell: python
+        run: |
+          import os
+          import re
+          from pathlib import Path
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          repo = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}"
+          heading = f"[{tag[1:]}]({repo}/releases/tag/{tag})"
+          sections = re.split(r"^## ", Path("CHANGELOG.md").read_text(), flags=re.MULTILINE)
+          notes = []
+          for section in sections[1:]:
+              title, _, body = section.partition("\n")
+              if title == heading:
+                  notes.append(body.strip())
+          if len(notes) != 1 or not notes[0]:
+              raise SystemExit(f"Expected one nonempty CHANGELOG.md section for {tag}")
+          apk = f"{repo}/releases/download/{tag}/Chupi-arm64.apk"
+          links = (f"[**Download the Android APK**]({apk}) · [SHA-256]({apk}.sha256) · "
+                   f"[Install guide]({repo}/blob/{tag}/docs/install.md)")
+          Path(os.environ["RUNNER_TEMP"], "notes.md").write_text(f"{links}\n\n{notes[0]}\n")
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android signing tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.apk-id }}
+          path: android/app/build/outputs/apk/release
+      - name: Check APK package and version
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          package=$("$analyzer" manifest application-id "$apk")
+          version=$("$analyzer" manifest version-name "$apk")
+          if [[ "$package" != sh.shoaib.chupi || "$version" != "${GITHUB_REF_NAME#v}" ]]; then
+            echo "::error::Expected sh.shoaib.chupi at version ${GITHUB_REF_NAME#v}"
+            exit 1
+          fi
+      - name: Sign the APK
+        shell: bash
+        env:
+          CHUPI_KEYSTORE_BASE64: ${{ secrets.CHUPI_KEYSTORE_BASE64 }}
+          CHUPI_KEYSTORE_PASSWORD: ${{ secrets.CHUPI_KEYSTORE_PASSWORD }}
+        run: |
+          : "${CHUPI_KEYSTORE_BASE64:?Missing keystore}" "${CHUPI_KEYSTORE_PASSWORD:?Missing password}"
+          export -n CHUPI_KEYSTORE_BASE64 CHUPI_KEYSTORE_PASSWORD
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/chupi.XXXXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$CHUPI_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          CHUPI_KEYSTORE="$keystore" ./android/scripts/sign-release.sh <<< "$CHUPI_KEYSTORE_PASSWORD"
+      - name: Verify release certificate and checksum
+        working-directory: dist/release
+        shell: bash
+        run: |
+          digest=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs Chupi-arm64.apk |
+            sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
+          if [[ "$digest" != fe061f0418351348074cfc3c2d8cd78acfbbcdbd674f64140df7823f900e19e2 ]]; then
+            echo "::error::Signing certificate does not match docs/install.md"
+            exit 1
+          fi
+          sha256sum --check Chupi-arm64.apk.sha256
+      - name: Publish the signed APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq .sha)
+          if [[ "$commit" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::Release tag no longer points to the checked-out commit"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Chupi ${GITHUB_REF_NAME#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            dist/release/Chupi-arm64.apk dist/release/Chupi-arm64.apk.sha256
