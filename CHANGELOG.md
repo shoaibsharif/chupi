@@ -2,6 +2,8 @@
 
 ## [0.1.6](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.6)
 
+- Personal dictionary spellings now work with any speech model when cleanup is on. Chupi applies them on your phone, including capitalization and common Bangla শ, ষ and স mix-ups.
+- Natural mode now accepts a saved spelling when the cleanup model gets it right. History keeps the original transcript.
 - Fixed the square icon and white rim in Android Accessibility settings. The centered waveform now follows the phone’s icon shape.
 - Added a monochrome waveform for themed home screen icons.
 
