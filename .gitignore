@@ -7,10 +7,10 @@ local.properties
 *.iml
 *.jks
 *.keystore
-app/src/main/assets/models/
-app/src/main/jniLibs/
+**/app/src/main/assets/models/
+**/app/src/main/jniLibs/
 .DS_Store
-app/src/androidTest/assets/*.raw
+**/app/src/androidTest/assets/*.raw
 /dist/
 .env
 .env.*
@@ -24,3 +24,12 @@ keystore.properties
 *.aab
 *.tzf
 *.litertlm
+
+# Xcode local files and signing material
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcarchive/
+*.ipa
+*.mobileprovision
+*.p8

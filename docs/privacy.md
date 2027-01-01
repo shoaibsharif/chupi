@@ -15,7 +15,7 @@ Chupi runs speech recognition on the phone by default. It has no Chupi account, 
 
 ## Accessibility
 
-The floating button requires Android Accessibility access. Chupi uses the input method connection to receive editor information and commit text at the current cursor. The [service declaration](../app/src/main/res/xml/dictation.xml) disables retrieval of window content. Chupi does not need to replace your keyboard.
+The floating button requires Android Accessibility access. Chupi uses the input method connection to receive editor information and commit text at the current cursor. The [service declaration](../android/app/src/main/res/xml/dictation.xml) disables retrieval of window content. Chupi does not need to replace your keyboard.
 
 Chupi skips locked screens, its own editors and Android input types marked as passwords. It relies on the host app to label a field correctly. Avoid dictating passwords, recovery codes and other secrets.
 
@@ -47,7 +47,7 @@ A history entry records the models that produced the result. It is **not a netwo
 
 ## Local storage and API keys
 
-The [storage implementation](../app/src/main/java/sh/shoaib/chupi/Storage.kt) encrypts settings, API keys and history payloads with AES-GCM using an [Android Keystore key](https://developer.android.com/privacy-and-security/keystore). The Room database keeps row IDs and timestamps in the clear. Model files live in app storage. The app [excludes private data from Android backup and transfer](../app/src/main/res/xml/privacy.xml).
+The [storage implementation](../android/app/src/main/java/sh/shoaib/chupi/Storage.kt) encrypts settings, API keys and history payloads with AES-GCM using an [Android Keystore key](https://developer.android.com/privacy-and-security/keystore). The Room database keeps row IDs and timestamps in the clear. Model files live in app storage. The app [excludes private data from Android backup and transfer](../android/app/src/main/res/xml/privacy.xml).
 
 Chupi must decrypt a provider key to use it. A compromised phone or modified build can expose it. Use a separate key with limited privileges and spending where available. Remove it under **Models** to stop using it in Chupi. Revoke a leaked key with the provider.
 

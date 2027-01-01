@@ -6,7 +6,7 @@ from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
-pages = sorted([*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"),
+pages = sorted([*ROOT.glob("*.md"), *ROOT.glob("*/README.md"), *(ROOT / "docs").rglob("*.md"),
                 *(ROOT / ".github").rglob("*.md")])
 anchors = {}
 links = []

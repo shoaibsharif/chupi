@@ -52,4 +52,4 @@ Chupi is an early Android release. Short clips, language switches within a sente
 
 ## License and credits
 
-Chupi is available under the [Apache License 2.0](LICENSE). It uses [TinyASR and TinyLID](https://github.com/dkaraush/tinyasr), [Telegram’s speech models](https://huggingface.co/TelegramMessenger/TinyASR), [Silero VAD](https://github.com/snakers4/silero-vad) and [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM). See [third-party notices](app/src/main/assets/notices.txt) and the [optional model cards](docs/models.md#add-local-cleanup).
+Chupi is available under the [Apache License 2.0](LICENSE). It uses [TinyASR and TinyLID](https://github.com/dkaraush/tinyasr), [Telegram’s speech models](https://huggingface.co/TelegramMessenger/TinyASR), [Silero VAD](https://github.com/snakers4/silero-vad) and [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM). See [third-party notices](android/app/src/main/assets/notices.txt) and the [optional model cards](docs/models.md#add-local-cleanup).

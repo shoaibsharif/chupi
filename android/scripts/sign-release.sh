@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 : "${CHUPI_KEYSTORE:?Set CHUPI_KEYSTORE to a private keystore outside this project}"
 tools="$ANDROID_HOME/build-tools/36.0.0"
 input=app/build/outputs/apk/release/app-release-unsigned.apk
-output=dist/release
+output=../dist/release
 name=Chupi-arm64.apk
 mkdir -p "$output"
 tmp="$(mktemp -d "$output/.sign.XXXXXXXX")"

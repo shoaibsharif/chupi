@@ -22,8 +22,8 @@ jobs:
       - name: Check documentation and shell scripts
         run: |
           python3 scripts/check-docs.py
-          for script in scripts/*.sh; do bash -n "$script"; done
-          echo "55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+          for script in android/scripts/*.sh shared/models/*.sh; do bash -n "$script"; done
+          echo "55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c  android/gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -33,6 +33,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
       - name: Prepare TinyASR and verify model downloads
-        run: ./scripts/prepare.sh
+        run: ./android/scripts/prepare.sh
       - name: Test, lint and assemble unsigned APK
+        working-directory: android
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleRelease

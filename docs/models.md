@@ -73,7 +73,7 @@ For example, choose **ElevenLabs · Scribe v3** for speech and **OpenAI · GPT-5
 | ElevenLabs | [Scribe v3, Scribe v2, Scribe v1](https://elevenlabs.io/docs/overview/models) | — |
 | Anthropic | — | [Claude Haiku 5.5, Sonnet 5.6, Opus 5.6, Haiku 4.5, Sonnet 4.6](https://platform.claude.com/docs/en/models/overview) |
 
-Chupi uses a [built-in list of model IDs](../app/src/main/java/sh/shoaib/chupi/CloudModels.kt). Opening a picker or saving a key makes no provider requests. A listed model may be unavailable to your account. **Legacy** marks older models that providers may retire. Check [OpenAI’s retirement schedule](https://developers.openai.com/api/docs/deprecations) if an older model stops working.
+Chupi uses a [built-in list of model IDs](../android/app/src/main/java/sh/shoaib/chupi/CloudModels.kt). Opening a picker or saving a key makes no provider requests. A listed model may be unavailable to your account. **Legacy** marks older models that providers may retire. Check [OpenAI’s retirement schedule](https://developers.openai.com/api/docs/deprecations) if an older model stops working.
 
 **Upgrading from 0.1.3** keeps your saved keys and previous models. OpenAI used GPT-4o mini Transcribe for speech and GPT-4.1 mini for cleanup. ElevenLabs used Scribe v2 and Anthropic used Haiku 4.5. You can change each independently.
 

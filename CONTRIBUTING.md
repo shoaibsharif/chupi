@@ -2,6 +2,8 @@
 
 Start with the [build guide](docs/build.md) and [architecture overview](docs/architecture.md). Chupi is a Kotlin and Jetpack Compose Android app with a small native speech bridge.
 
+Open [`android/`](android/) in Android Studio. Run the commands in this guide from the repository root. The Android project owns its Gradle wrapper, native build and signing scripts. The [model downloads and checksums](shared/models/) live outside the Android project so another platform can use the same files.
+
 ## Report a problem
 
 Use the [issue forms](https://github.com/shoaibsharif/chupi/issues/new/choose). Include the app version, Android version, phone model, keyboard, selected models, mode and whether you used Home or the floating button. For a recognition error, give a **made-up** phrase and the expected and actual text. Mention whether you used automatic language selection.
@@ -12,12 +14,12 @@ Remove messages, names, account information, recordings and keys from screenshot
 
 1. Fork the repository, create a branch from `main` and follow the [build instructions](docs/build.md#make-a-personal-apk).
 2. Keep the change focused. Add a regression test when fixing behavior. If the change affects a permission, provider request or stored field, update the [privacy guide](docs/privacy.md).
-3. Run the checks below. For changes to the native bridge, run `./scripts/prepare.sh` first.
+3. Run the checks below. For changes to the native bridge, run `./android/scripts/prepare.sh` first.
 4. Open a pull request explaining the user-visible effect, how you tested it and anything you could not verify.
 
 ```sh
 python3 scripts/check-docs.py
-./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+(cd android && ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease)
 ```
 
 CI runs these checks on Linux with read-only repository access. The release variant is unsigned in CI. Device tests are separate. See [run tests](docs/build.md#run-tests) for the optional speech and local cleanup checks.
