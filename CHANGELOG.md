@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.7](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.7)
+
+- Add, delete and test words under **Settings → Personal dictionary**. Tap a saved word to teach Chupi how it gets misheard.
+- **Natural** uses context to distinguish similar-sounding Bangla and English words. For example, it can correct a name in an introduction while keeping the word for “swipe” in an instruction.
+- Choose **Models → Cleanup → Dictionary only** to apply saved spellings without rewriting or downloading a model. Turn on **Exact matches only** to skip pronunciation guesses and speech hints.
+- Your chosen cleanup model can review uncertain spellings. With **Use with cloud models** enabled, cloud cleanup checks suggestions in the same request. This setting also shares spelling hints with OpenAI speech. It is off by default.
+
+Install this APK over Chupi 0.1.3 or later to keep your settings, API keys and history. Your existing dictionary carries over. [Learn how to use the dictionary](https://github.com/shoaibsharif/chupi/blob/v0.1.7/docs/models.md#personal-dictionary).
+
 ## [0.1.6](https://github.com/shoaibsharif/chupi/releases/tag/v0.1.6)
 
 - Personal dictionary spellings now work with any speech model when cleanup is on. Chupi applies them on your phone, including capitalization and common Bangla শ, ষ and স mix-ups.
