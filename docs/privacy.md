@@ -36,12 +36,18 @@ You can turn off **Chupi floating button** in Android Accessibility at any time.
 | --- | --- | --- |
 | Bundled or imported local speech and local cleanup | No dictation data over the network | Your phone |
 | Download a listed writing model | A request for the chosen model file | Hugging Face and its file hosts |
-| Cloud speech | Audio segments, model ID and selected language when specified | OpenAI or ElevenLabs |
-| Cloud cleanup or enabled fallback | Transcript, cleanup instructions and selected model ID | OpenAI or Anthropic |
+| Cloud speech | Audio segments, model ID, selected language when specified and optional OpenAI spelling hints | OpenAI or ElevenLabs |
+| Cloud cleanup or enabled fallback | Transcript, cleanup instructions, selected model ID and optional dictionary suggestions | OpenAI or Anthropic |
 
 Requests to a provider include your API key for that provider. The receiving service can also see connection metadata. Its own terms, retention rules and fees apply.
 
-The personal dictionary stays on your phone. Chupi applies spelling corrections locally and never adds the list to provider requests. A name that appears in the speech transcript can still reach a cloud cleanup provider.
+**Settings → Personal dictionary → Use with cloud models** is off by default. With it off, Chupi sends no dictionary list and uses the original transcript for cloud cleanup. Names recognized in the audio can still appear in that transcript.
+
+With sharing enabled, OpenAI speech receives a short list of preferred spellings with each audio segment, even if you never say those words. Chupi selects complete entries in list order up to 200 UTF-8 bytes, skipping entries that do not fit or contain angle brackets. ElevenLabs speech receives no list.
+
+Cloud cleanup and fallback can then receive text with automatic corrections. **Natural** can include up to three pending matches per dictation in the cleanup requests. Each includes the heard words, their position and a suggested spelling. The provider can approve or reject each match. A fallback receives no pending matches after a local review. Other writing modes can include up to six suggestions per segment with the kind of match. Suggestions can include saved words you did not say. **Exact matches only** disables speech hints and suggestions while still allowing corrected text to go to cloud cleanup when sharing is enabled.
+
+**Dictionary only** never calls cloud cleanup. It leaves your chosen speech provider in place. Chupi never sends the separate list of mishearings. **Test spelling** works locally and does not save its input.
 
 Long recordings can send audio segments before you press Stop. Cancel discards the current session locally. It cannot undo requests already made. With local speech and cloud cleanup, audio stays on the phone. Reprocessing history can also send text if your new mode uses a cloud model.
 

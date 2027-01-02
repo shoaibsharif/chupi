@@ -28,6 +28,15 @@ class Providers(
         .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build(),
     private val settings: () -> Config
 ) {
+    // Check the live setting for each chunk. Don't share removed entries or
+    // start sharing mid-recording when the session began with hints off.
+    private fun canShare(cfg: Config): Boolean {
+        val live = settings()
+        return cfg.cloudDictionary && live.cloudDictionary && !cfg.offline && !live.offline &&
+            cfg.dictionary == live.dictionary && cfg.heardAs == live.heardAs &&
+            cfg.exactDictionary == live.exactDictionary
+    }
+
     private suspend fun request(provider: String, url: String, payload: RequestBody): JSONObject {
         val cfg = settings()
         check(provider in providers && cfg.allowed(provider))
@@ -62,6 +71,19 @@ class Providers(
         val form = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("file", "speech.wav", wav(audio).toRequestBody("audio/wav".toMediaType()))
             .addFormDataPart(if (open) "model" else "model_id", model.id)
+        if (open && !cfg.exactDictionary && canShare(cfg)) {
+            // Keep hints short and whole, including multi-byte Bengali names.
+            val hints = mutableListOf<String>()
+            var remaining = 200
+            for (word in cfg.dictionaryWords) {
+                val size = word.toByteArray().size + if (hints.isEmpty()) 0 else 2
+                if (size > remaining || word.any { it == '<' || it == '>' }) continue
+                remaining -= size
+                hints += word
+            }
+            if (model.id == "gpt-transcribe") hints.forEach { form.addFormDataPart("keywords[]", it) }
+            else if (hints.isNotEmpty()) form.addFormDataPart("prompt", hints.joinToString(", "))
+        }
         if (cfg.language != AUTO) {
             val field = when {
                 !open -> "language_code"
@@ -75,6 +97,40 @@ class Providers(
         val detected = result.optJSONArray("languages")?.optJSONObject(0)?.optString("code")
         return Transcript(result.getString("text").trim(),
             detected?.takeIf { it.isNotBlank() } ?: result.optString("language_code", cfg.language))
+    }
+
+    internal suspend fun cleanupTranscript(cfg: Config, selection: String, text: CleanupText): String? {
+        val model = requireNotNull(textCloud[selection])
+        check(textCloud[cfg.cloudCleanup.orEmpty()] == model)
+        val share = canShare(cfg)
+        val review = if (share) text.pendingReview else null
+        val approved = mutableSetOf<Int>()
+        var cursor = 0
+        val parts = mutableListOf<String>()
+        for (part in text.inputs(3500, share)) {
+            val spelling = review?.let {
+                val start = text.transcript.indexOf(part, cursor)
+                check(start >= 0)
+                cursor = start + part.length
+                CloudSpelling.forSegment(text.plan, it, part, start)
+            }
+            if (share) check(canShare(cfg))
+            // History reprocessing can target a mode other than the one on Home.
+            val live = settings().copy(mode = cfg.mode)
+            check(textCloud[live.cloudCleanup.orEmpty()] == model)
+            val prompt = cfg.instructionsForCleanup(share, review = spelling != null)
+            val response = cleanup(selection, prompt, spelling?.input ?: part)
+            if (spelling == null) parts += response
+            else {
+                val result = spelling.parse(response) ?: return null
+                approved += result.approved
+                parts += result.text
+            }
+        }
+        val proposal = parts.joinToString(" ")
+        if (review == null) return text.checked(proposal)
+        if (!canShare(cfg)) return null
+        return text.checked(proposal, approved)
     }
 
     suspend fun cleanup(selection: String, instruction: String, text: String): String {

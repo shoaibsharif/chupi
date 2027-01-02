@@ -1,0 +1,16 @@
+[
+  {"dictionary":"শোয়াইব","raw":"সোয়াইপ","proposal":"শোয়াইভ।","expected":"শোয়াইব।"},
+  {"dictionary":"শোয়াইব","raw":"সোয়াইপ","expected":"শোয়াইব"},
+  {"dictionary":"শোয়াইব","raw":"সোয়াইপ ৬","proposal":"শোয়াইব ৭","rejected":true,"expected":"শোয়াইব ৬"},
+  {"dictionary":"শোয়াইব","raw":"সোজাই চলে যাও","expected":"সোজাই চলে যাও"},
+  {"dictionary":"শোয়াইব","raw":"আমি সজীব","proposal":"আমি শোয়াইভ।","rejected":true,"expected":"আমি সজীব"},
+  {"dictionary":"শোয়াইব","heardAs":{"শো আইব":"শোয়াইব"},"raw":"শো আইব","proposal":"শোয়াইভ!","expected":"শোয়াইব!"},
+  {"dictionary":"শোয়াইব\nসোয়াইপ","raw":"শোয়াইভ","expected":"শোয়াইভ"},
+  {"dictionary":"শোয়াইব\nসোয়াইপ","raw":"সোয়াইপ","expected":"সোয়াইপ"},
+  {"dictionary":"শোয়াইব","mode":"Verbatim","raw":"সোয়াইপ","expected":"সোয়াইপ"},
+  {"dictionary":"শোয়াইব","text":"No cleanup","raw":"শোয়াইভ","expected":"শোয়াইভ"},
+  {"dictionary":"শোয়াইব","mode":"Bangla","raw":"I am Shoaib","proposal":"আমি সোয়াইপ।","expected":"আমি শোয়াইব।"},
+  {"dictionary":"শোয়াইব","mode":"English","raw":"আমি সোয়াইপ","proposal":"I am Shoaib.","expected":"I am Shoaib."},
+  {"dictionary":"New York\nYork","raw":"new york, yorkshire","proposal":"New York, Yorkshire.","expected":"New York, Yorkshire."},
+  {"dictionary":"বিশ\nশাপ","raw":"বিষ চাপ","expected":"বিষ চাপ"}
+]

@@ -37,7 +37,7 @@ Choose a mode on **Home**, in **Modes**, or by holding the [floating button](ins
 
 For example, “কাল দেখা হবে” could become “Kal dekha hobe” in Banglish or “See you tomorrow” in English. These examples illustrate the requested style. A writing model is required for transformations.
 
-Natural checks the proposed text against the transcript after applying your [personal dictionary](#personal-dictionary) to both. It can accept changes to punctuation and case, removal of a repeated word and removal of certain fillers. It rejects changes to other words or numeric tokens. Other modes can change content more freely.
+Natural checks the result against your [personal dictionary](#personal-dictionary) decisions. It allows punctuation, capitalization, removal of repeated words and certain fillers. It rejects other wording and number changes. Other modes can change content more freely.
 
 ## Customize a mode
 
@@ -49,11 +49,28 @@ To try another style without recording again, open **History → Reprocess** and
 
 ## Personal dictionary
 
-In **Settings → Personal dictionary**, enter one preferred spelling per line. TinyASR uses these entries as recognition hints. With cleanup enabled, Chupi also applies spellings on your phone after any speech model, including Whisper 1. For example, saving **শোয়াইব** changes **সোয়াইব** to **শোয়াইব** even if the cleanup model repeats the original spelling.
+1. Open **Settings → Personal dictionary**, type the spelling you want and tap **Add word**. Words saved in 0.1.6 carry over automatically.
+2. Tap **Test spelling** and paste a sample transcript. With **শোয়াইব** saved, try **আমার নাম সোয়াইপ** and **ডান দিকে সোয়াইপ করো**. The introduction gets the saved spelling. The swipe instruction stays intact. The preview shows automatic changes and possible matches separately. It runs on the phone without saving the sample. Tap **Check with** to try an installed local model.
+3. If a mistake remains, tap the saved word. Under **Heard as**, add the exact word or phrase from the transcript, such as **শো আইব**. Check it again with **Test spelling**. Only add a form if you want it replaced every time.
+4. To undo a correction, tap the word and remove that mishearing. The trash icon deletes a preferred word and all its mishearings.
 
-Chupi matches whole, single-word entries. It restores capitalization and treats শ, ষ and স as possible alternatives in words with at least three Bangla letters. The rest of the word must match. If several saved spellings match, Chupi leaves the word alone.
+TinyASR uses saved spellings as speech hints. During cleanup, Chupi applies exact spellings and taught phrases first. It can automatically fix capitalization and common Bangla sound confusions in longer words. It preserves endings such as **কে** and **ের**. For a word that also sounds like an action, the surrounding words matter. Teaching it under **Heard as** overrides that safeguard.
 
-The spelling check still runs if cleanup fails. **Verbatim**, **No cleanup** and **Skip cleanup** return the speech transcript unchanged. You can review the original in **History → View transcript** when the result differs.
+Choose **Models → Cleanup → Dictionary only** to apply your dictionary without grammar edits, translation or a model download. This also works if your selected local model is missing and you have no cloud fallback. Your choice of speech model stays the same.
+
+**Natural** compares pronunciation across Bangla and English, including split words such as **git hub**. It skips close ties, apparent commands and many near-matches between different names. For up to three uncertain spellings per dictation, Chupi can ask a model to check the context. Chupi inserts only the saved spelling at the matched position.
+
+- **Cloud cleanup** can review suggested spellings in the same request. For GPT-6 Luna or another cloud model, select it under **Models → Cleanup**, then enable **Settings → Personal dictionary → Use with cloud models**. This also enables [spelling hints for OpenAI speech](privacy.md#network-requests). No Qwen3 download is needed.
+- **Local cleanup** uses the selected local writing model, including a compatible imported model. If a cloud fallback runs after local review, it cannot reverse those decisions.
+- **Dictionary only** and **cloud cleanup with sharing off** can use an already installed Qwen3 model for review. Chupi prefers 0.6B, then 1.7B. It never downloads a model automatically.
+
+Without a reviewer, automatic corrections and **Heard as** rules still work. Uncertain words stay unchanged if the answer is invalid or the local check exceeds 1.5 seconds. **Test spelling** runs on your phone and allows extra time for a local model to load. It never sends your sample to a provider.
+
+**Exact matches only** turns off speech hints and pronunciation guesses. It retains capitalization, saved spellings and explicit **Heard as** replacements. When a mishearing could also be a valid word, teach a longer phrase. For example, save **আমার নাম সোয়াইপ** as a mishearing of **আমার নাম শোয়াইব** to keep other uses of **সোয়াইপ** intact. Check the original transcript before teaching a rule.
+
+**Use with cloud models** is off by default. When it is off, cloud cleanup receives the original transcript. Chupi applies dictionary corrections on your phone. See [what gets sent](privacy.md#network-requests).
+
+If cleanup fails, Chupi still applies the dictionary to the transcript. **Verbatim**, **No cleanup** and **Skip cleanup** return the speech transcript unchanged. **History → View transcript** shows the original when the result differs. **Reprocess** runs cleanup using your current dictionary.
 
 ## Import a local model
 

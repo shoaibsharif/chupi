@@ -76,7 +76,7 @@ class Models(private val app: Chupi) {
         }
         val custom = if (config.recognizer == TINY) "" else file(config.recognizer).absolutePath
         val bytes = checkNotNull(NativeSpeech.decode(dir.absolutePath, custom, config.language,
-            last, config.dictionary.toByteArray(), samples))
+            last, config.speechHints().toByteArray(), samples))
         parseSpeech(bytes).also { if (it.text.isNotBlank() && it.language in listOf("en","bn")) last = it.language }
     }
 
@@ -215,10 +215,14 @@ class Models(private val app: Chupi) {
         preparedPrompt = ""
     }
 
-    private fun newConversation(model: Engine, prompt: String) =
-        model.createConversation(ConversationConfig(systemInstruction = Contents.of(prompt),
-            extraContext = mapOf("enable_thinking" to false), maxOutputToken = 1400,
+    private fun newConversation(model: Engine, prompt: String): Conversation {
+        val review = prompt == REVIEW_PROMPT || prompt == BATCH_REVIEW_PROMPT
+        return model.createConversation(ConversationConfig(systemInstruction = Contents.of(prompt),
+            extraContext = mapOf("enable_thinking" to false),
+            maxOutputToken = if (review) 12 else 1400,
+            samplerConfig = if (review) SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0, seed = 42) else null,
             automaticToolCalling = false, prefillPrefaceOnInit = true))
+    }
 
     private fun takeConversation(model: Engine, prompt: String): Conversation {
         if (preparedPrompt != prompt) clearPrepared()
@@ -248,9 +252,10 @@ class Models(private val app: Chupi) {
         return candidate
     }
     fun warm(config: Config) {
-        val name = config.cleaner
-        if (!available(name)) return
-        val prompt = config.instructionsForCleanup()
+        val reviewer = config.reviewModel(installed.value)
+        val name = reviewer ?: config.cleaner
+        if (name !in config.localText || !available(name)) return
+        val prompt = if (reviewer != null) REVIEW_PROMPT else config.instructionsForCleanup()
         idle?.cancel()
         app.scope.launch(worker) {
             runCatching {
@@ -264,13 +269,16 @@ class Models(private val app: Chupi) {
         }
         idle = app.scope.launch { delay(180_000); release() }
     }
-    suspend fun polish(name: String, prompt: String, raw: String): String {
+    internal suspend fun checkSpellings(name: String, review: SpellingReview): String =
+        polish(name, review.prompt, listOf(requireNotNull(review.input)))
+
+    suspend fun polish(name: String, prompt: String, inputs: List<String>): String {
         val answer = CompletableDeferred<String>()
         val task = app.scope.launch(worker) {
             try {
                 val model = load(name)
                 val parts = mutableListOf<String>()
-                for (part in chunks(raw, 750)) {
+                for (part in inputs) {
                     ensureActive()
                     takeConversation(model,prompt).use { conversation ->
                         val handle = answer.invokeOnCompletion { if (it != null) runCatching { conversation.cancelProcess() } }

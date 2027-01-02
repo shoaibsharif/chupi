@@ -14,6 +14,8 @@ flowchart TD
     L --> T[Transcript]
     P --> T
     T -->|Verbatim or no cleanup| R[Result]
+    T -->|Dictionary only| V[Local spelling corrections]
+    V --> R
     T -->|Local cleanup| Q[LiteRT-LM]
     T -->|Cloud cleanup selected| C[Text provider]
     Q -->|Accepted| R
@@ -34,7 +36,15 @@ flowchart TD
 
 [Core.kt](../android/app/src/main/java/sh/shoaib/chupi/Core.kt) resolves the active mode, model overrides and prompt. [Session.kt](../android/app/src/main/java/sh/shoaib/chupi/Session.kt) warms a local writing model during recording and applies the [cleanup budget](models.md#when-cleanup-takes-too-long) once the transcript is ready. The Natural mode check compares normalized word order and numeric tokens. It can detect dropped words but cannot verify the meaning of punctuation or the accuracy of speech recognition.
 
-[Cloud.kt](../android/app/src/main/java/sh/shoaib/chupi/Cloud.kt) builds provider requests. Cloud speech and cloud text are independent decisions. A local cleanup failure can route text to a configured fallback. It never changes the speech provider.
+[Dictionary.kt](../android/app/src/main/java/sh/shoaib/chupi/Dictionary.kt) prepares TinyASR hints and matches saved spellings and user-taught phrases. It resolves exact words and taught phrases, then looks for possible matches over one to three words. [Phonetics.kt](../android/app/src/main/java/sh/shoaib/chupi/Phonetics.kt) maps Bangla and Latin spellings into a common alphabet and ranks candidates by weighted edit distance. These scores order spellings and do not estimate probabilities. Common Bangla suffixes stay attached. Close ties and short ambiguous words get no suggestion.
+
+[SpellingReview.kt](../android/app/src/main/java/sh/shoaib/chupi/SpellingReview.kt) selects up to three uncertain matches in Natural. An installed local cleanup model reviews them in one request with limited context. Dictionary only and cloud cleanup without sharing can reuse an installed Qwen3. No reviewer is required for automatic matches. Exact-only mode bypasses both speech hints and approximate matching.
+
+[CloudSpelling.kt](../android/app/src/main/java/sh/shoaib/chupi/CloudSpelling.kt) adds pending matches to the selected cloud cleanup request when sharing is enabled. It maps each match to its segment after automatic edits. The provider returns punctuation and a boolean per candidate in order. Strict JSON parsing rejects missing, duplicate, extra or mistyped fields. Votes are scoped to the original word positions and validated together after all segments return. A failed response commits no cloud edits. A completed local review, including a rejection or timeout, prevents a second review by cloud fallback.
+
+[Core.kt](../android/app/src/main/java/sh/shoaib/chupi/Core.kt) retains raw speech for history. Cloud cleanup without dictionary sharing receives the original transcript. Chupi applies approved matches on the device before checking the final words, order and numeric expressions. Invalid rewrites fall back to the locally corrected transcript. Skip and raw modes preserve speech output. Other writing modes may use up to six ranked suggestions per chunk when sharing is allowed.
+
+[Cloud.kt](../android/app/src/main/java/sh/shoaib/chupi/Cloud.kt) builds provider requests and rechecks [dictionary sharing](privacy.md#network-requests) for each segment. Cloud speech and cloud text are independent decisions. A local cleanup failure can route text to a configured fallback. It never changes the speech provider.
 
 ## Delivery
 

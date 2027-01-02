@@ -1,0 +1,82 @@
+{
+  "dictionary": "শোয়াইব\nসজীব\nশারমিন\nশাকিল\nআয়েশা\nরহমান\nফারহান\nরাফি\nতানভীর\nFarzana\nRahim\nNadia\nAminul\nSabrina\nKarim\nNabila\nNasrin\nMariam\nHassan\nGitHub\nPostgreSQL\nKubernetes\nTypeScript\nJavaScript\nOpenAI\nAndroid\nChupi\nTinyASR\nNew York\nSan Francisco\nVisual Studio\nডাটাবেস\nআশা\nসোনা\nবিশ\nশাপ",
+  "groups": [
+    {
+      "group": "introductions",
+      "frames": ["আমি @", "আমার নাম @।", "ওর নাম @", "তোমার নাম @?", "নতুন সহকর্মীর নাম @"],
+      "pairs": [["সোয়াইপ","শোয়াইব"],["শোয়াইভ","শোয়াইব"],["সোয়াইব","শোয়াইব"],["সারমিন","শারমিন"],["সাকিল","শাকিল"],["আয়েসা","আয়েশা"],["শজীব","সজীব"]]
+    },
+    {
+      "group": "inflection",
+      "frames": ["@ বলো", "কাল @ বলেছি", "আজ @ পাঠাও", "আমি @ ফোন করব"],
+      "pairs": [["সোয়াইবকে","শোয়াইবকে"],["সারমিনকে","শারমিনকে"],["সাকিলকে","শাকিলকে"],["শজীবকে","সজীবকে"],["Rahmanকে","রহমানকে"],["Farhanকে","ফারহানকে"],["রহিমকে","Rahimকে"],["ফারজানাকে","Farzanaকে"]]
+    },
+    {
+      "group": "possessives",
+      "frames": ["@ বই", "এটা @ অফিস", "আজ @ জন্মদিন", "@ সাথে দেখা হবে"],
+      "pairs": [["সোয়াইবের","শোয়াইবের"],["সারমিনের","শারমিনের"],["সাকিলের","শাকিলের"],["শজীবের","সজীবের"],["Rahmanের","রহমানের"]]
+    },
+    {
+      "group": "cross-script",
+      "frames": ["Call @ at 6", "মিটিংয়ে @ আসবে", "Please tell @ today", "আমি আর @ এখানে আছি"],
+      "pairs": [["Shoaib","শোয়াইব"],["Rahman","রহমান"],["Farhan","ফারহান"],["Rafi","রাফি"],["Tanvir","তানভীর"],["ফারজানা","Farzana"],["রহিম","Rahim"],["নাদিয়া","Nadia"],["আমিনুল","Aminul"],["সাবরিনা","Sabrina"],["করিম","Karim"],["নাবিলা","Nabila"],["নাসরিন","Nasrin"],["মারিয়াম","Mariam"]]
+    },
+    {
+      "group": "spacing",
+      "frames": ["@ is ready", "আজ @ নিয়ে কথা হবে", "Have you seen @ yet"],
+      "pairs": [["git hub","GitHub"],["type script","TypeScript"],["java script","JavaScript"],["open AI","OpenAI"],["tiny a sr","TinyASR"],["newyork","New York"],["sanfrancisco","San Francisco"],["visualstudio","Visual Studio"],["ডাটা বেস","ডাটাবেস"],["শো আইব","শোয়াইব"]]
+    },
+    {
+      "group": "spelling",
+      "frames": ["Tell @ about it", "আমাকে @ বলেছে", "It came from @", "Reply to @ by 4.30"],
+      "pairs": [["Farjana","Farzana"],["Nadya","Nadia"],["Nasreen","Nasrin"],["Meryam","Mariam"],["Kareem","Karim"],["Nabeela","Nabila"],["Hasan","Hassan"]]
+    },
+    {
+      "group": "technology",
+      "frames": ["Open @", "Install @ today", "আজ @ লাগবে", "Learn @ in 2027"],
+      "pairs": [["kubernets","Kubernetes"],["Kubernetis","Kubernetes"],["github","GitHub"],["typescript","TypeScript"],["javaScript","JavaScript"],["postgresql","PostgreSQL"],["android","Android"],["chupi","Chupi"],["tinyasr","TinyASR"],["openai","OpenAI"]]
+    },
+    {
+      "group": "actions",
+      "frames": ["@ করো", "এবার @ করুন", "তুমি @ করে দেখো", "বাঁ দিকে @ করতে হবে", "ডান দিকে @"],
+      "controls": ["সোয়াইপ","সোয়াইপ","সোয়াইভ","সুইপ","সেভ","স্ক্রল","টাইপ"]
+    },
+    {
+      "group": "ordinary-words",
+      "frames": ["@ ঠিক আছে", "আজ @ বলেছে", "আমি @ শুনেছি"],
+      "controls": ["শোনা","আসা","বিষ","সাপ","বিশ মিনিট","সোজাই চলে যাও","শহর","সোহাগ","রহিমা","করিনা","সাবিনা","শামীম","সকাল","শিক্ষক","রায়হান","সরকার","তানিয়া"]
+    },
+    {
+      "group": "unrelated",
+      "frames": ["Please read @", "I said @ yesterday", "Did you mean @?"],
+      "controls": ["far away","farmers","git status","open it","typescripted","Yorkshire","New Jersey","Hannah","a mean old man","Noah","the new car","my hub","a visual guide","version 5.20","an androids guide","the number ০১৭"]
+    }
+  ],
+  "examples": [
+    {"group":"context","raw":"আমার নাম সোয়াইপ। ডান দিকে সোয়াইপ করো","expected":"আমার নাম শোয়াইব। ডান দিকে সোয়াইপ করো","term":"শোয়াইব","proposal":"আমার নাম শোয়াইব। ডান দিকে শোয়াইব করো।"},
+    {"group":"context","raw":"সোয়াইপ করে দেখুন","expected":"সোয়াইপ করে দেখুন","proposal":"শোয়াইব করে দেখুন।"},
+    {"group":"guard","raw":"Call Farjana at 5.20","expected":"Call Farzana at 5.20","term":"Farzana","proposal":"Call Farzana at 5.30."},
+    {"group":"guard","raw":"Tell Farjana about git hub","review":"YES YES","expected":"Tell Farzana about GitHub","term":"Farzana","proposal":"Tell Farzana about GitHub."},
+    {"group":"guard","raw":"আজ Rahmanকে বলো","review":"YES","expected":"আজ রহমানকে বলো","term":"রহমানকে","proposal":"আজ রহমানকে বলো।"},
+    {"group":"guard","raw":"we we need git hub","review":"YES","expected":"we need GitHub","term":"GitHub","proposal":"We need GitHub."},
+    {"group":"guard","raw":"Please tell Farjana","review":"NO","expected":"Please tell Farzana","term":"Farzana","proposal":"Please tell Farjana."},
+    {"group":"guard","raw":"আমার নাম শোয়াইভ","expected":"আমার নাম শোয়াইব","term":"শোয়াইব","proposal":"আমার নাম শোয়াইভ।"},
+    {"group":"guard","raw":"Meet Hasan in newyork","review":"YES YES","expected":"Meet Hassan in New York","term":"Hassan","proposal":"Meet Hassan in New York."},
+    {"group":"guard","raw":"Install Kubernets","review":"NO","expected":"Install Kubernetes","term":"Kubernetes","proposal":"Install Kubernetes tomorrow."},
+    {"group":"guard","raw":"take the next right","expected":"take the next right","proposal":"Take the next right."},
+    {"group":"guard","raw":"Call Sabrina","expected":"Call Sabrina","proposal":"Call Nabila."},
+    {"group":"clipped","raw":"আমার নাম সোজাই","review":"YES","expected":"আমার নাম শোয়াইব","term":"শোয়াইব","proposal":"আমার নাম শোয়াইব।"},
+    {"group":"clipped","raw":"আমি সোজাই চলে যাব","expected":"আমি সোজাই চলে যাব","proposal":"আমি শোয়াইব চলে যাব।"},
+    {"group":"absent","raw":"আমার নাম","expected":"আমার নাম শোয়াইব","term":"শোয়াইব","proposal":"আমার নাম শোয়াইব।"},
+    {"group":"absent","raw":"please call today","expected":"please call Farzana today","term":"Farzana","proposal":"Please call Farzana today."},
+    {"group":"other-names","raw":"Please call Farhana","expected":"Please call Farhana","proposal":"Please call Farhana."},
+    {"group":"other-names","raw":"Sabina called today","expected":"Sabina called today"},
+    {"group":"other-names","raw":"আমার নাম সোহেল","expected":"আমার নাম সোহেল"},
+    {"group":"correct","raw":"যোগাযোগ করো শোয়াইবের সাথে","expected":"যোগাযোগ করো শোয়াইবের সাথে","term":"শোয়াইবের"},
+    {"group":"correct","raw":"We use PostgreSQL on Android","expected":"We use PostgreSQL on Android","term":"PostgreSQL"},
+    {"group":"correct","raw":"আমার নাম ফারহান","expected":"আমার নাম ফারহান","term":"ফারহান"},
+    {"group":"correct","raw":"I work in New York","expected":"I work in New York","term":"New York"},
+    {"group":"ambiguity","dictionary":"Karim\nKareem","raw":"Call Karim","expected":"Call Karim"},
+    {"group":"ambiguity","dictionary":"শোয়াইব\nসোয়াইপ","raw":"শোয়াইভ","expected":"শোয়াইভ"}
+  ]
+}

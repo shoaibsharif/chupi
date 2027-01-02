@@ -25,6 +25,7 @@ import java.util.Date
 fun Modes() {
     val a = app
     val cfg = config
+    val installed by a.models.installed.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Mode?>(null) }
     var deleting by remember { mutableStateOf<Mode?>(null) }
     Page {
@@ -33,8 +34,9 @@ fun Modes() {
             TextButton({ editing = Mode("","") }) { Icon(Icons.Outlined.Add,null); Text("New mode") }
         }
         Muted("Choose once for every app. Hold the floating button to switch while you write.")
-        if (cfg.cleaner == RAW || cfg.cleaner in cfg.localText && !a.models.available(cfg.cleaner) && cfg.cloudBackup == null) {
-            Muted("Only the transcript is available. Add a cleanup model to transform your writing.")
+        when (cfg.activeCleaner(installed)) {
+            DICTIONARY_ONLY -> Muted("Chupi applies your dictionary. Choose a cleanup model for translation or rewriting.")
+            RAW -> Muted("Only the transcript is available. Add a cleanup model to transform your writing.")
         }
         cfg.allModes.forEach { mode ->
             val builtin = mode in presets

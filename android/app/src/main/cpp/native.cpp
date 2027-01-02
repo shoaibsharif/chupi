@@ -84,7 +84,11 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_sh_shoaib_chupi_NativeSpeech_decode
     }
     auto* stream = tinyasr_file_new(model, lang.c_str(), 4, error, sizeof(error));
     if (!stream) return nullptr;
-    if (!context.empty()) tinyasr_file_set_context(stream, context.c_str(), nullptr, nullptr, 0);
+    if (!context.empty()) {
+        // The short Bangla name fixtures need a stronger hint than the default.
+        // Larger bonuses can insert names in unrelated speech.
+        tinyasr_file_set_context(stream, context.c_str(), nullptr, nullptr, lang == "bn" ? 2.5f : 0.f);
+    }
     tinyasr_file_push(stream, pcm.data(), pcm.size());
     tinyasr_file_finish(stream);
     std::string out = lang + "\n";

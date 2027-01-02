@@ -30,7 +30,8 @@ The APK includes [TinyASR](https://github.com/dkaraush/tinyasr) and automatic la
 | Keep your words and tidy punctuation | Use **Natural** with a [local cleanup model](docs/models.md#add-local-cleanup). |
 | Write Bangla in Latin letters | Choose **Banglish** in [writing modes](docs/models.md#writing-modes). |
 | Keep the recognizer’s exact output | Select **Verbatim**. |
-| Help Chupi spell a name | Add it under **Settings → Personal dictionary**. |
+| Help Chupi spell a name | Add it under [**Settings → Personal dictionary**](docs/models.md#personal-dictionary) and try **Test spelling**. |
+| Apply spelling corrections without rewriting | Choose **Models → Cleanup → Dictionary only**. No model download is required. |
 | Use your own local model | [Import a compatible file](docs/models.md#import-a-local-model). |
 | Choose a cloud model | [Add a key](docs/models.md#use-a-cloud-provider), then pick models separately under **Models → Speech** and **Models → Cleanup**. |
 | Control what leaves your phone | Read the [privacy guide](docs/privacy.md). |

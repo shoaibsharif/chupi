@@ -60,6 +60,88 @@ The core tests cover the Keystore and bundled speech models. Speech fixture test
 
 These tests do not need a cloud API key. Synthetic audio checks recognition and language choice on known phrases. It cannot predict accuracy for a particular speaker. See the [device checklist](../CONTRIBUTING.md#device-checks) for manual checks.
 
+### Replay dictionary mistakes
+
+Add a synthetic example to [dictionary-cases.json](../android/app/src/test/resources/dictionary-cases.json). Use `dictionary` for the preferred spelling, `raw` for what speech returned, `proposal` for the optional cleanup response and `expected` for the final text. A `heardAs` object maps misheard phrases to saved spellings. Set `rejected` to `true` if Natural should reject the proposal. Leave out private transcripts, keys and recordings.
+
+```sh
+(cd android && ./gradlew :app:testDebugUnitTest --tests '*DictionaryTest' --tests '*CloudModelTest')
+```
+
+To exercise the bundled recognizer on an isolated ARM64 device, run the following command from macOS. It compares recognition with and without hints on the same generated samples, then checks the dictionary result. The examples cover a name alone, a name in a sentence, a taught mishearing and a different name that must remain distinct.
+
+```sh
+./android/scripts/test-speech.sh -Pandroid.testInstrumentationRunnerArguments.class=sh.shoaib.chupi.DictionarySpeechTest
+```
+
+### Evaluate vocabulary accuracy
+
+Run the [synthetic corpus](../android/app/src/test/resources/vocabulary.json) locally. It expands templates into 400 examples including controls, ambiguous names, absent words and simulated proposals. The examples are regression tests tuned alongside the matcher. They do not estimate accuracy in the field.
+
+```sh
+./android/scripts/evaluate-vocabulary.sh
+```
+
+The report in `android/app/build/reports/vocabulary.json` separates speech, automatic corrections, proposed spellings and accepted cleanup. Each targeted row checks for one exact whole term, including capitalization, after Unicode normalization. Candidate recall measures whether the reviewer could select the expected term after automatic changes. Rows without a `term` are controls. Word error rate divides word insertions, deletions and substitutions by the total reference words, ignoring punctuation and case. Row numbers start at one. JVM preparation time includes dictionary construction and request formatting. It excludes model inference.
+
+The `alwaysYes` stress test approves every eligible suggestion. The synthetic suite also runs `simulatedCloudAlwaysYes` through the app's cloud request builder and response parser with an interceptor that replies locally. The suite fails if the results differ or a control changes. These scores measure the safeguards under deliberately permissive review. They do not measure a model's decisions.
+
+On an isolated Android test install with no writing model, run [SpellingSessionTest](../android/app/src/androidTest/java/sh/shoaib/chupi/SpellingSessionTest.kt) to check reprocessing with a simulated provider, cloud sharing off, an invalid response, Dictionary only and Verbatim.
+
+```sh
+(cd android && ./gradlew :app:connectedDebugAndroidTest \
+  '-Pandroid.testInstrumentationRunnerArguments.class=sh.shoaib.chupi.SpellingSessionTest')
+```
+
+To evaluate a private replay, put anonymized examples in a JSON file outside the repository. Each example can override `dictionary`, add `heardAs`, or include a recorded spelling decision (`review`, such as `YES` or `YES NO`), grammar `proposal`, `cleanupMs`, `inputTokens`, `outputTokens`, `speaker` and `accent`. Use anonymous labels because slice names appear in the report. Only rows with proposals contribute to the replay comparison. Missing usage or model timing stays null.
+
+```json
+{
+  "dictionary": "শোয়াইব\nFarzana",
+  "examples": [
+    {"raw":"আমার নাম সোয়াইপ","expected":"আমার নাম শোয়াইব","term":"শোয়াইব"},
+    {"raw":"ডান দিকে সোয়াইপ করো","expected":"ডান দিকে সোয়াইপ করো"},
+    {"raw":"Call Farjana","expected":"Call Farzana","term":"Farzana","review":"YES","proposal":"Call Farzana."}
+  ]
+}
+```
+
+```sh
+./android/scripts/evaluate-vocabulary.sh /path/to/replay.json
+```
+
+The replay writes `android/app/build/reports/vocabulary-replay.json`. To generate a replay from real TinyASR inference, use one isolated ARM64 Android test device, Python 3, FFmpeg and the Piya, Samantha, Aman and Karen system voices on macOS. The [speech fixtures](../android/app/src/androidTest/assets/vocabulary-speech.json) use synthesized Bangla and English at different speeds. The script runs each clip with and without hints, compares Android and JVM results, and removes generated audio. Gradle test logs and `android/app/build/reports/synthetic-speech.json` retain the synthetic transcripts.
+
+```sh
+./android/scripts/evaluate-speech.py
+```
+
+**Optional paid test.** With `OPENAI_API_KEY` set, the command below sends the first three replay transcripts with automatic corrections and eligible suggestions to GPT-6 Luna. It ignores recorded votes and proposals. It uses the app's opt-in cleanup request and measures elapsed time and provider-reported tokens. Use only data you intend to share. Choose a limit from 1 to 50 rows. Each row must fit one cleanup segment. The report is `android/app/build/reports/vocabulary-luna.json`. Ordinary tests and replays make no provider calls.
+
+```sh
+./android/scripts/evaluate-vocabulary.sh --luna 3 /path/to/replay.json
+```
+
+### Compare local cleanup models
+
+Use [the local runner](../android/scripts/evaluate-local.py) with compatible LiteRT-LM files on a supported CPU host. The runner uses `uv` to install the pinned LiteRT-LM Python API. Download model files separately. The two built-in Qwen3 revisions and checksums are in [Models.kt](../android/app/src/main/java/sh/shoaib/chupi/Models.kt). The [test fixture](../android/app/src/test/resources/local-cleanup.json) contains only synthetic examples, with a single optional match at most. No transcription or cleanup service is called.
+
+```sh
+uv run android/scripts/evaluate-local.py /path/to/Qwen3-0.6B.litertlm /path/to/Qwen3-1.7B.litertlm
+```
+
+The default `guarded` run evaluates local spelling decisions followed by Natural cleanup. Use `--strategy cleanup` to omit the spelling check. Two experimental alternatives are `choice` for sentence selection and `check` for a yes/no decision without grammar cleanup. Use `--strategy all` to run all four in sequence. The runner and the replay tests use the same Gradle output directory. Run them sequentially.
+
+The runner uses four CPU threads, a 4,096-token context, a warmup request and greedy decoding. It caps short test responses at 64 tokens for cleanup, 12 for the local check and four for the experimental alternatives. The JVM applies Natural’s validation to each proposal. Look in `android/app/build/reports` for each model and strategy’s JSON scores and synthetic responses. Check term hits, control changes, rejected proposals and invalid choices together. The elapsed times cover the desktop conversation and inference. The scores include late responses so they can overstate what the phone delivers before its timeout.
+
+To check the Android runtime on an isolated ARM64 device, run this optional test. It downloads the selected model in the test install, then logs nine synthetic results under `ChupiLocalModel` in Gradle’s per-test log. Pass `Qwen3-1.7B` to check the larger built-in model. The test waits for inference to finish and estimates what the 1.5-second spelling check and two-second grammar budget would keep for short dictations. Phone speed, warmup and memory pressure can change that outcome.
+
+```sh
+(cd android && ./gradlew :app:connectedDebugAndroidTest \
+  '-Pandroid.testInstrumentationRunnerArguments.class=sh.shoaib.chupi.CleanupTest#localVocabulary' \
+  -Pandroid.testInstrumentationRunnerArguments.vocabularyModel=Qwen3-0.6B)
+```
+
 ## Publish an Android release
 
 The [Android workflow](../.github/workflows/android.yml) tests and builds an unsigned APK on pull requests, pushes to `main`, and manual runs. Only pushing a stable version tag publishes a release.

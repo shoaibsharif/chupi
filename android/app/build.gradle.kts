@@ -50,6 +50,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.4")
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.code.gson:gson:2.14.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
     androidTestImplementation("androidx.test:runner:1.7.0")

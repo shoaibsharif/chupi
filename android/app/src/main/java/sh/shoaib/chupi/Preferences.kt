@@ -48,7 +48,7 @@ fun Confirm(title: String, body: String, label: String, close: () -> Unit, confi
 }
 
 @Composable
-fun SettingsPage(back: () -> Unit) {
+fun SettingsPage(back: () -> Unit, dictionary: () -> Unit) {
     val a = app
     val cfg = config
     var editor by remember { mutableStateOf("") }
@@ -62,7 +62,7 @@ fun SettingsPage(back: () -> Unit) {
         Access()
         HorizontalDivider()
         Section("Writing")
-        Item("Personal dictionary","Preferred spellings for names and terms",Icons.Outlined.Book) { editor = "dictionary" }
+        Item("Personal dictionary","Preferred spellings for names and terms",Icons.Outlined.Book, dictionary)
         Item("Custom instructions","Applies to every cleanup mode",Icons.Outlined.Edit) { editor = "instructions" }
         Section("Privacy")
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,9 +83,6 @@ fun SettingsPage(back: () -> Unit) {
         Spacer(Modifier.height(18.dp))
     }
     when (editor) {
-        "dictionary" -> EditText("Personal dictionary",cfg.dictionary,
-            "Add one name or term per line. TinyASR uses these as hints. With cleanup on, Chupi also fixes capitalization and common শ, ষ and স mix-ups in matching words on your phone.",
-            close = { editor = "" }) { text -> a.update { it.copy(dictionary = text) } }
         "instructions" -> EditText("Instructions",cfg.instructions,"For example, keep my contractions. Cloud cleanup includes these instructions.",close = { editor = "" }) { text -> a.update { it.copy(instructions = text) } }
         "clear" -> Confirm("Turn off history?","This also deletes saved dictations.","Delete and turn off",{ editor = "" }) { a.update { it.copy(days = 0) } }
         "licenses" -> AlertDialog(onDismissRequest = { editor = "" },title = { Text("Licenses") },text = {
@@ -127,6 +124,7 @@ fun ModelPage() {
         if (cfg.current.speech != DEFAULT || cfg.current.text != DEFAULT)
             Muted("${cfg.mode} overrides these defaults. It uses ${speechCloud.label(cfg.recognizer)} and ${textCloud.label(cfg.cleaner)}.")
         if (!cfg.offline) textCloud[cfg.cleaner]?.let { Muted("${it.provider} receives the transcript and your instructions.") }
+        if (cfg.cleaner == DICTIONARY_ONLY) Muted("Apply your dictionary on this device. Natural can check uncertain spellings with an installed model. No writing model is required.")
         Section("On this device")
         Text("TinyASR  ·  Included",fontWeight = FontWeight.Medium)
         Muted("Auto-detects Bangla and English. For other TinyASR files, Automatic uses their first language.")

@@ -1,0 +1,20 @@
+[
+  {"language":"bn","voice":"Piya","accent":"bn-IN","rate":135,"expected":"আমার নাম শোয়াইব","spoken":"আমার নাম শোআইব।","term":"শোয়াইব"},
+  {"language":"bn","voice":"Piya","accent":"bn-IN","rate":165,"expected":"আমার নাম শোয়াইব","term":"শোয়াইব"},
+  {"language":"bn","voice":"Piya","accent":"bn-IN","rate":145,"expected":"আমার নাম ফারজানা","term":"ফারজানা"},
+  {"language":"bn","voice":"Piya","accent":"bn-IN","rate":155,"expected":"রহমানকে বলো","term":"রহমানকে"},
+  {"language":"bn","voice":"Piya","accent":"bn-IN","rate":140,"expected":"ডান দিকে সোয়াইপ করো"},
+  {"language":"bn","voice":"Piya","accent":"bn-IN","rate":150,"expected":"আমার নাম সজীব"},
+  {"language":"en","voice":"Aman","accent":"en-IN","rate":155,"expected":"Please call Farzana","term":"Farzana"},
+  {"language":"en","voice":"Karen","accent":"en-AU","rate":140,"expected":"Please call Farzana","term":"Farzana"},
+  {"language":"en","voice":"Samantha","accent":"en-US","rate":170,"expected":"Please call Farzana","term":"Farzana"},
+  {"language":"en","voice":"Aman","accent":"en-IN","rate":140,"expected":"Open GitHub today","term":"GitHub"},
+  {"language":"en","voice":"Karen","accent":"en-AU","rate":170,"expected":"Open GitHub today","term":"GitHub"},
+  {"language":"en","voice":"Samantha","accent":"en-US","rate":155,"expected":"Open GitHub today","term":"GitHub"},
+  {"language":"en","voice":"Aman","accent":"en-IN","rate":160,"expected":"We use Kubernetes","term":"Kubernetes"},
+  {"language":"en","voice":"Karen","accent":"en-AU","rate":155,"expected":"We use Kubernetes","term":"Kubernetes"},
+  {"language":"en","voice":"Samantha","accent":"en-US","rate":140,"expected":"We use Kubernetes","term":"Kubernetes"},
+  {"language":"en","voice":"Aman","accent":"en-IN","rate":155,"expected":"Please call Hannah"},
+  {"language":"en","voice":"Karen","accent":"en-AU","rate":145,"expected":"Please call Hannah"},
+  {"language":"en","voice":"Samantha","accent":"en-US","rate":150,"expected":"Please call Hannah"}
+]

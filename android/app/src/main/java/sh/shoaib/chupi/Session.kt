@@ -23,10 +23,9 @@ data class Status(
     val busy get() = phase !in listOf(Phase.Idle, Phase.Finished, Phase.Error)
 }
 
-class Session(private val app: Chupi) {
+class Session(private val app: Chupi, private val cloud: Providers = Providers { app.prefs.value }) {
     val status = MutableStateFlow(Status())
     val busy get() = status.value.busy
-    private val cloud = Providers { app.prefs.value }
     private var job: Job? = null
     private var stop = CompletableDeferred<Unit>()
     private var skip = CompletableDeferred<Unit>()
@@ -157,36 +156,42 @@ class Session(private val app: Chupi) {
 
     private suspend fun complete(cfg: Config, transcript: Transcript, seconds: Int, speech: String) {
         val raw = transcript.text
-        val prompt = cfg.instructionsForCleanup()
-        val cleanup = CleanupText(cfg, raw)
+        val cleanup = withContext(Dispatchers.Default) { CleanupText(cfg, raw) }
         var used = RAW
         var reason = ""
         var output: String? = null
-        val local = cfg.cleaner in cfg.localText
-        if (local && app.models.available(cfg.cleaner)) {
+        val installed = app.models.installed.value
+        val active = cfg.activeCleaner(installed)
+        val local = active in cfg.localText
+        val review = cleanup.review
+        val reviewer = cfg.reviewModel(installed)
+        if (review?.input != null && reviewer != null && reviewer in cfg.localText && !skip.isCompleted) {
             status.update { it.copy(phase = Phase.Polishing) }
-            output = cleanup.checked(attempt(cleanupBudget(seconds)) { app.models.polish(cfg.cleaner,prompt,raw) })
+            val answer = attempt(SPELLING_BUDGET_MS) { app.models.checkSpellings(reviewer, review) }
+            cleanup.decide(answer)
+        }
+        if (local && !skip.isCompleted) {
+            status.update { it.copy(phase = Phase.Polishing) }
+            output = attempt(cleanupBudget(seconds)) {
+                cleanup.checked(app.models.polish(cfg.cleaner, cfg.instructionsForCleanup(), cleanup.inputs(750)))
+            }
             if (output != null) used = cfg.cleaner
         }
-        val remote = if (local) cfg.cloudBackup else cfg.cleaner.takeIf { it in textCloud && cfg.allowed(it) }
+        val remote = cfg.cloudCleanup
         if (output == null && remote != null && !skip.isCompleted && app.prefs.value.allowed(remote)) {
             status.update { it.copy(phase = Phase.Cloud) }
-            output = cleanup.checked(attempt(60_000L + seconds * 100L) {
-                val result = mutableListOf<String>()
-                for (part in chunks(raw,3500)) {
-                    if (local) check(textCloud[app.prefs.value.cloudBackup.orEmpty()] == textCloud[remote])
-                    result += cloud.cleanup(remote, prompt, part)
-                }
-                result.joinToString(" ")
-            })
+            output = attempt(60_000L + seconds * 100L) {
+                cloud.cleanupTranscript(cfg, remote, cleanup)
+            }
             if (output != null) used = remote
         }
         currentCoroutineContext().ensureActive()
+        if (active == DICTIONARY_ONLY && !skip.isCompleted) used = DICTIONARY_ONLY
         if (used == RAW && cfg.cleaner != RAW) reason = when {
             skip.isCompleted -> "Cleanup skipped"
             cleanup.changedContent -> "Kept the transcript because cleanup changed the wording"
-            local && !app.models.available(cfg.cleaner) && remote == null -> "Download a text model for cleanup"
-            remote != null -> "Cleanup unavailable. Check your key, model access and connection."
+            active == RAW -> "Download a text model for cleanup"
+            remote != null -> "Cloud cleanup was unavailable or returned an invalid response."
             else -> "Cleanup unavailable"
         }
         val text = output ?: if (skip.isCompleted) raw else cleanup.transcript
@@ -196,8 +201,8 @@ class Session(private val app: Chupi) {
         status.update { it.copy(phase = Phase.Finished, result = result) }
     }
 
-    private suspend fun attempt(budget: Long, task: suspend () -> String): String? = supervisorScope {
-        val work = async { task() }
+    private suspend fun attempt(budget: Long, task: suspend () -> String?): String? = supervisorScope {
+        val work = async(Dispatchers.Default) { task() }
         try {
             withTimeoutOrNull(budget) {
                 select<String?> { skip.onAwait { null }; work.onAwait { it } }

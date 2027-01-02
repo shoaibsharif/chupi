@@ -42,6 +42,7 @@ fun ModelChoice(
                 if (local.isEmpty()) ModelOption("Off", current.isEmpty()) { select("") }
                 if (catalog == textCloud && local.isNotEmpty()) {
                     ModelOption(RAW, current == RAW) { select(RAW) }
+                    ModelOption(DICTIONARY_ONLY, current == DICTIONARY_ONLY) { select(DICTIONARY_ONLY) }
                 }
                 if (local.isNotEmpty()) {
                     ModelGroup("On this device")

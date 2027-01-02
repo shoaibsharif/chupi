@@ -80,7 +80,7 @@ class RulesTest {
     @Test fun personalDictionaryMatchesWholeWordsAndKeepsSavedUnicode() {
         val cfg = Config(dictionary = "  শোয়াইব \r\n\nশো\u09AF\u09BCাইব\nChupi")
         val cleanup = CleanupText(cfg, "সো\u09AF\u09BCাইব chupi সোয়াইবের সোয়াইব")
-        assertEquals("“শোয়াইব,” Chupi সোয়াইবের শোয়াইব!", cleanup.checked("“সোয়াইব,” chupi সোয়াইবের সোয়াইব!"))
+        assertEquals("“শোয়াইব,” Chupi শোয়াইবের শোয়াইব!", cleanup.checked("“সোয়াইব,” chupi সোয়াইবের সোয়াইব!"))
         val bangla = cfg.copy(mode = "Bangla")
         assertEquals("আমি শোয়াইব।", CleanupText(bangla, "I am Shoaib").checked("আমি সোয়াইব।"))
     }

@@ -86,7 +86,7 @@ private fun Shell() {
     val status by a.session.status.collectAsStateWithLifecycle()
     val window = requireNotNull(androidx.activity.compose.LocalActivity.current).window
     SideEffect {
-        if (page == 1 || (page == 0 && status.result != null))
+        if (page == 1 || page == 5 || (page == 0 && status.result != null))
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
@@ -103,7 +103,7 @@ private fun Shell() {
             a.problem.value = ""
         }
     }
-    BackHandler(enabled = page != 0) { page = 0 }
+    BackHandler(enabled = page != 0) { page = if (page == 5) 4 else 0 }
     Scaffold(snackbarHost = { SnackbarHost(snackbar) },bottomBar = {
         if (cfg.onboarded) Column {
             HorizontalDivider(color = colors.outlineVariant)
@@ -124,7 +124,8 @@ private fun Shell() {
                 1 -> HistoryPage { page = 0 }
                 2 -> Modes()
                 3 -> ModelPage()
-                4 -> SettingsPage { page = 0 }
+                4 -> SettingsPage(back = { page = 0 }, dictionary = { page = 5 })
+                5 -> DictionaryPage { page = 4 }
             }
         }
     }
@@ -330,8 +331,7 @@ private fun Home(go: (Int) -> Unit) {
             }
         } else if (s.error.isNotEmpty()) Muted(s.error,true)
         else {
-            val missing = cfg.cleaner in listOf(SMALL,LARGE) && cfg.cleaner !in installed
-            val engine = if (missing) cfg.cloudBackup ?: "Transcript only" else cfg.cleaner
+            val engine = cfg.activeCleaner(installed)
             val speech = speechCloud[cfg.recognizer]
             val text = textCloud[engine]
             Muted("${speech?.name ?: cfg.recognizer}  ·  ${text?.name ?: engine}",true)
